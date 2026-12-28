@@ -1,62 +1,59 @@
-# Rauchen – Smoking Mod für Minecraft
+# Rauchen – Smoking Mod for Minecraft
 
-Rauchen in Minecraft, mit eigener Hand, Feuerzeug, Rauchringen und Emotes. Die Mod läuft **nur auf deinem Client**: Sie registriert keine eigenen Items oder Blöcke, und andere Spieler sehen nichts davon.
+Smoke in Minecraft with your own visible hand, a lighter, smoke rings and emotes. The mod is **client-side only**: it registers no items or blocks, and other players don't see any of it.
 
-![Vorschau](docs/vorschau.gif)
+![Preview](docs/vorschau.gif)
 
 ## Installation
 
-| Braucht | Version |
+| Requirement | Version |
 | --- | --- |
 | Minecraft Java Edition | 26.2 |
-| [Fabric Loader](https://fabricmc.net/use/installer/) | 0.19.3 oder neuer |
-| [Fabric API](https://modrinth.com/mod/fabric-api) | passend zu 26.2 |
+| [Fabric Loader](https://fabricmc.net/use/installer/) | 0.19.3 or newer |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | the build for 26.2 |
 
-Lege `rauchen-2.0.0.jar` und die Fabric API in den Ordner `.minecraft/mods` und starte das Fabric-Profil.
+[Build the mod](#building) to get `rauchen-2.0.0.jar`, put it in `.minecraft/mods` together with Fabric API, and start the Fabric profile.
 
-## Steuerung
+## Controls
 
-| Taste | Aktion |
+| Key | Action |
 | --- | --- |
-| **R** | Anzünden oder auspacken |
-| **R halten** | Ziehen, beim Loslassen ausatmen |
-| **Schleichen + R** | Wegschnippen oder einstecken |
-| **N** | Schachtel öffnen: Sorte und Farbe wählen |
-| **K** | Emotes öffnen, dann klicken oder 1 bis 8 drücken |
+| **R** | Light up or take out |
+| **Hold R** | Take a drag, release to exhale |
+| **Sneak + R** | Flick away or put away |
+| **N** | Open the smoke box to pick a type and color |
+| **K** | Open the emotes, then click one or press 1 to 8 |
 
-Alle Tasten lassen sich in den Steuerungs-Optionen ändern.
+You can rebind every key in the controls menu.
 
-**Rauchringe:** Halte R etwa zwei Sekunden. Sobald es klickt und „Jetzt loslassen“ erscheint, hast du eine halbe Sekunde Zeit.
+**Smoke rings:** hold R for about two seconds. When you hear a click and see "Release now for smoke rings!", you have half a second to let go.
 
-## Was drin ist
+## Features
 
-![Schachtel](docs/schachtel.png)
+![Smoke box](docs/schachtel.png)
 
-- **Fünf Sorten:** Zigarette, Zigarre, Pfeife, Vape und Shisha. Zigarette, Zigarre und Pfeife brennen ab, die Shisha steht neben dir in der Welt.
-- **Neun Farben** für Rauch, Feuerzeug, Vape und Shisha, darunter Regenbogen.
-- **Animationen** in der Ich-Perspektive mit deinem Skin und in der Außenansicht (F5).
-- **Asche und Funken:** Asche wird nach dem Zug abgeklopft, weggeschnippte Stummel fliegen, prallen ab und glimmen am Boden nach.
-- **Acht Emotes:** Winken, Dab, Jubeln, Facepalm, Tanzen, Sitzen, Salutieren und Chillen. Bewegen beendet sie.
-- Mit einem Item in der Nebenhand bleibt die Zigarette im Mund, und die Hand kommt nur zum Ziehen hoch.
+- **Five types:** cigarette, cigar, pipe, vape and hookah. Cigarettes, cigars and pipes burn down, and the hookah stands next to you in the world.
+- **Nine colors** for the smoke, lighter, vape and hookah, including rainbow.
+- **Animations** in first person with your own skin, and in third person (F5).
+- **Ash and sparks:** ash is tapped off after a drag. Flicked butts fly, bounce off walls and keep smoldering on the ground.
+- **Eight emotes:** wave, dab, cheer, facepalm, dance, sit, salute and chill. Moving cancels them.
+- With an item in your off hand, the cigarette stays in your mouth and your hand only comes up for a drag.
+- The game text is available in English and German.
 
-![Sorten](docs/sorten.png)
+![Types](docs/sorten.png)
 
-## Selbst bauen
+## Building
 
-Du brauchst Java 25.
+You need Java 25.
 
 ```sh
-./gradlew build                 # Mod liegt danach in build/libs
-./gradlew runClient             # Minecraft mit der Mod starten
-./gradlew runClientGameTest     # automatischer Test im echten Client, mit Bildern
+./gradlew build                 # the mod ends up in build/libs
+./gradlew runClient             # start Minecraft with the mod
+./gradlew runClientGameTest     # automated test in the real client, with screenshots
 ```
 
-Modelle, Texturen und Sprachdateien erzeugt `python3 tools/assets.py` (braucht Pillow).
+`python3 tools/assets.py` generates the models, textures and language files. It needs Pillow.
 
-## English
-
-A client-side Fabric mod for Minecraft 26.2 that lets you smoke cigarettes, cigars, a pipe, a vape or a hookah. **R** lights up, holding **R** takes a drag, sneak + **R** flicks it away, **N** opens the smoke box and **K** opens the emotes. Release after about two seconds, on the click, to blow smoke rings. Other players don't see any of it.
-
-## Lizenz
+## License
 
 [MIT](LICENSE)

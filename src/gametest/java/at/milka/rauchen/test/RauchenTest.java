@@ -106,12 +106,13 @@ public class RauchenTest implements FabricClientGameTest {
         for (int tick = 0; tick < 240; tick++) {
             switch (tick) {
                 case 2, 205 -> in.holdKey(RauchenClient.key);
-                case 4, 108, 207 -> in.releaseKey(RauchenClient.key);
+                case 4, 207 -> in.releaseKey(RauchenClient.key);
                 case 70 -> in.holdKey(RauchenClient.key);
                 case 200 -> in.holdKey(o -> o.keyShift);
                 case 210 -> in.releaseKey(o -> o.keyShift);
                 default -> {}
             }
+            if (tick < 200 && RauchenClient.STATE.isRingWindow()) in.releaseKey(RauchenClient.key);
             c.waitTick();
             if (tick % 2 == 0) c.takeScreenshot("film");
         }
