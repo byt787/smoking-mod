@@ -27,3 +27,19 @@ fabricApi {
         eula = true
     }
 }
+
+// Mehrspieler-Test mit zwei Clients, gesteuert über RAUCHEN_ROLLE (siehe MultiplayerDemo)
+loom {
+    runs {
+        named('server') { runDir 'build/run/server' }
+        ['Raucher', 'Zuschauer'].each { rolle ->
+            register("demo${rolle}") {
+                client()
+                source sourceSets.gametest
+                runDir "build/run/demo${rolle}"
+                programArgs '--username', rolle, '--quickPlayMultiplayer', 'localhost:25599', '--width', '854', '--height', '480'
+                environmentVariable 'RAUCHEN_ROLLE', rolle
+            }
+        }
+    }
+}

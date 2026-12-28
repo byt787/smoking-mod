@@ -7,6 +7,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -45,18 +46,15 @@ final class WorldProps {
 
     private static final List<Butt> BUTTS = new ArrayList<>();
     private static ClientLevel level;
-    private static Vec3 hookah;
-    private static float hookahYaw;
-    private static int hookahAge;
 
     private WorldProps() {}
 
-    static void throwButt(LocalPlayer player, ItemStack stack, Vec3 from) {
+    static void throwButt(AbstractClientPlayer player, ItemStack stack, Vec3 from) {
         Vec3 speed = player.getViewVector(1f).scale(0.42).add(0, 0.17, 0).add(player.getDeltaMovement().multiply(1, 0, 1));
         BUTTS.add(new Butt(stack, from, speed, player.getYRot()));
     }
 
-    static void placeHookah(LocalPlayer player) {
+    static void placeHookah(Smoker smoker, AbstractClientPlayer player) {
         Vec3 forward = Vec3.directionFromRotation(0f, player.getYRot());
         double side = CigaretteRenderer.smokingArm(player) == HumanoidArm.RIGHT ? 1 : -1;
         Vec3 right = Vec3.directionFromRotation(0f, player.getYRot() + 90f);
@@ -66,26 +64,21 @@ final class WorldProps {
         HitResult wall = clip(player, start, wanted);
         Vec3 top = wall.getType() == HitResult.Type.MISS ? wanted : start.lerp(wall.getLocation(), 0.75);
         HitResult floor = clip(player, top, top.add(0, -4, 0));
-        hookah = floor.getType() == HitResult.Type.MISS ? null : floor.getLocation();
-        hookahYaw = player.getYRot();
-        hookahAge = 0;
-    }
-
-    static Vec3 hookah() {
-        return hookah;
+        smoker.hookah = floor.getType() == HitResult.Type.MISS ? null : floor.getLocation();
+        smoker.hookahYaw = player.getYRot();
+        smoker.hookahAge = 0;
     }
 
     static int buttCount() {
         return BUTTS.size();
     }
 
-    private static BlockHitResult clip(LocalPlayer player, Vec3 from, Vec3 to) {
+    private static BlockHitResult clip(AbstractClientPlayer player, Vec3 from, Vec3 to) {
         return player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
     }
 
     static void clear() {
         BUTTS.clear();
-        hookah = null;
     }
 
     static void tick(Minecraft mc, LocalPlayer player) {
@@ -93,23 +86,25 @@ final class WorldProps {
             level = mc.level;
             clear();
         }
-        SmokeState state = RauchenClient.STATE;
-        if (hookah != null) {
-            hookahAge++;
-            if (!state.isActive() || state.type() != SmokeType.SHISHA) {
-                hookah = null;
-            } else {
-                if (hookahAge % 9 == 0) {
-                    SmokeParticles.puff(level, hookah.add(0, 1.36, 0), new Vec3(0, 0.012, 0), 0.05f, 40, 0.5f, 0xD8D8D8);
-                }
-                if (player.position().distanceTo(hookah) > 7) state.finish();
-            }
-        }
         BUTTS.removeIf(butt -> ++butt.age > BUTT_LIFETIME);
         for (Butt butt : BUTTS) tickButt(player, butt);
     }
 
-    private static void tickButt(LocalPlayer player, Butt butt) {
+    static void tickHookah(Smoker smoker, AbstractClientPlayer player) {
+        Vec3 hookah = smoker.hookah;
+        if (hookah == null) return;
+        smoker.hookahAge++;
+        if (!smoker.state.isActive() || smoker.state.type() != SmokeType.SHISHA) {
+            smoker.hookah = null;
+            return;
+        }
+        if (smoker.hookahAge % 9 == 0) {
+            SmokeParticles.puff(level, hookah.add(0, 1.36, 0), new Vec3(0, 0.012, 0), 0.05f, 40, 0.5f, 0xD8D8D8);
+        }
+        if (player.position().distanceTo(hookah) > 7) smoker.state.finish();
+    }
+
+    private static void tickButt(AbstractClientPlayer player, Butt butt) {
         butt.last = butt.pos;
         butt.lastSpin = butt.spin;
         if (butt.landed) {
@@ -141,21 +136,13 @@ final class WorldProps {
 
     static void render(LevelRenderContext context) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.level != level || BUTTS.isEmpty() && hookah == null) return;
+        if (mc.level == null || mc.level != level) return;
         Vec3 camera = context.levelState().cameraRenderState.pos;
         float partialTick = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         PoseStack poseStack = context.poseStack();
 
-        if (hookah != null) {
-            float grow = Math.min(1f, (hookahAge + partialTick) / 6f);
-            poseStack.pushPose();
-            poseStack.translate(hookah.x - camera.x, hookah.y - camera.y, hookah.z - camera.z);
-            poseStack.mulPose(Axis.YP.rotationDegrees(-hookahYaw));
-            poseStack.scale(grow, grow, grow);
-            poseStack.translate(0f, 0.5f, 0f);
-            submit(mc, context, poseStack, CigaretteRenderer.device("shisha"), hookah.add(0, 0.5, 0));
-            poseStack.popPose();
-        }
+        renderHookah(mc, context, Smoker.LOCAL, camera, partialTick);
+        for (Smoker smoker : Smoker.OTHERS.values()) renderHookah(mc, context, smoker, camera, partialTick);
         for (Butt butt : BUTTS) {
             Vec3 pos = butt.last.lerp(butt.pos, partialTick);
             poseStack.pushPose();
@@ -166,6 +153,20 @@ final class WorldProps {
             submit(mc, context, poseStack, butt.stack, pos.add(0, 0.1, 0));
             poseStack.popPose();
         }
+    }
+
+    private static void renderHookah(Minecraft mc, LevelRenderContext context, Smoker smoker, Vec3 camera, float partialTick) {
+        Vec3 pos = smoker.hookah;
+        if (pos == null) return;
+        PoseStack poseStack = context.poseStack();
+        float grow = Math.min(1f, (smoker.hookahAge + partialTick) / 6f);
+        poseStack.pushPose();
+        poseStack.translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z);
+        poseStack.mulPose(Axis.YP.rotationDegrees(-smoker.hookahYaw));
+        poseStack.scale(grow, grow, grow);
+        poseStack.translate(0f, 0.5f, 0f);
+        submit(mc, context, poseStack, CigaretteRenderer.device("shisha", smoker.color), pos.add(0, 0.5, 0));
+        poseStack.popPose();
     }
 
     private static void submit(Minecraft mc, LevelRenderContext context, PoseStack poseStack, ItemStack stack, Vec3 pos) {

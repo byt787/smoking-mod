@@ -52,6 +52,10 @@ public final class CigaretteRenderer {
         SmokeType.ZIGARRE, new Hold(new Pose(0.41f, -0.185f, -0.99f, 35f, 28f, 0f), 0.48f, new Pose(0.05f, -0.185f, -0.45f, -10f, 6f, 0f), 0.32f),
         SmokeType.PFEIFE, new Hold(new Pose(0.39f, -0.20f, -0.81f, -50f, 0f, 0f), 0.5f, new Pose(0.05f, -0.20f, -0.44f, -10f, 0f, 0f), 0.32f),
         SmokeType.VAPE, new Hold(new Pose(0.45f, -0.17f, -0.86f, 15f, -10f, 8f), 0.45f, new Pose(0.05f, -0.19f, -0.47f, 0f, 42f, 0f), 0.34f),
+        SmokeType.JOINT, new Hold(new Pose(0.415f, -0.19f, -0.99f, 35f, 28f, 0f), 0.46f, new Pose(0.05f, -0.185f, -0.44f, -10f, 6f, 0f), 0.31f),
+        SmokeType.BONG, new Hold(new Pose(0.44f, -0.10f, -0.88f, 20f, -8f, 8f), 0.55f, new Pose(0.05f, -0.24f, -0.50f, 0f, 38f, 0f), 0.42f),
+        SmokeType.DRACHENPFEIFE, new Hold(new Pose(0.39f, -0.19f, -0.81f, -50f, 0f, 0f), 0.55f, new Pose(0.05f, -0.20f, -0.44f, -10f, 0f, 0f), 0.34f),
+        SmokeType.SEIFENBLASEN, new Hold(new Pose(0.39f, -0.19f, -0.81f, -50f, 0f, 0f), 0.5f, new Pose(0.05f, -0.20f, -0.44f, -10f, 0f, 0f), 0.32f),
         SmokeType.SHISHA, new Hold(new Pose(0.43f, -0.19f, -0.95f, 35f, 28f, 0f), 0.5f, new Pose(0.05f, -0.195f, -0.46f, -10f, 6f, 0f), 0.34f)
     );
 
@@ -74,55 +78,61 @@ public final class CigaretteRenderer {
         });
     }
 
-    /** Gegenstand mit einfärbbaren Teilen: Feuerzeug, Vape und Shisha. */
-    static ItemStack device(String model) {
-        ItemStack stack = stack(model);
-        int color = RauchenConfig.deviceColor();
-        DyedItemColor dyed = stack.get(DataComponents.DYED_COLOR);
-        if (dyed == null || dyed.rgb() != color) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(color));
-        return stack;
+    /** Gegenstand mit einfärbbaren Teilen: Feuerzeug, Vape, Shisha und Bong. */
+    static ItemStack device(String model, int color) {
+        int rgb = RauchenConfig.deviceColor(color);
+        ItemStack plain = stack(model);
+        return STACKS.computeIfAbsent(model + '#' + rgb, key -> {
+            ItemStack stack = plain.copy();
+            stack.set(DataComponents.DYED_COLOR, new DyedItemColor(rgb));
+            return stack;
+        });
     }
 
-    static ItemStack cigarette(SmokeState state) {
+    static ItemStack cigarette(Smoker smoker) {
+        SmokeState state = smoker.state;
         SmokeType type = state.type();
         boolean burning = state.isLit() || state.phase() == SmokeState.Phase.FLICK || state.phase() == SmokeState.Phase.PUT_AWAY;
         String glow = state.isGlowing() ? "_zug" : "";
         return switch (type) {
-            case ZIGARETTE, ZIGARRE -> stack(type.id() + (burning ? "_" + state.stage() + glow : "_neu"));
+            case ZIGARETTE, ZIGARRE, JOINT -> stack(type.id() + (burning ? "_" + state.stage() + glow : "_neu"));
             case PFEIFE -> stack(burning ? "pfeife_an" + glow : "pfeife");
-            case VAPE -> device("vape" + glow);
-            case SHISHA -> device("shisha_schlauch");
+            case DRACHENPFEIFE -> stack("drachenpfeife" + glow);
+            case VAPE, BONG -> device(type.id() + glow, smoker.color);
+            case SHISHA -> device("shisha_schlauch", smoker.color);
+            case SEIFENBLASEN -> device("seifenblasen", smoker.color);
         };
     }
 
     static ItemStack icon(SmokeType type) {
         return switch (type) {
-            case ZIGARETTE, ZIGARRE -> stack(type.id() + "_0");
+            case ZIGARETTE, ZIGARRE, JOINT -> stack(type.id() + "_0");
             case PFEIFE -> stack("pfeife_an");
-            case VAPE, SHISHA -> device(type.id());
+            case DRACHENPFEIFE -> stack("drachenpfeife");
+            case VAPE, SHISHA, BONG, SEIFENBLASEN -> device(type.id(), RauchenConfig.color);
         };
     }
 
-    static ItemStack lighter(SmokeState state) {
-        return device(state.isFlameOn() ? "feuerzeug_an" : "feuerzeug");
+    static ItemStack lighter(Smoker smoker) {
+        return device(smoker.state.isFlameOn() ? "feuerzeug_an" : "feuerzeug", smoker.color);
     }
 
-    static HumanoidArm smokingArm(LocalPlayer player) {
+    static HumanoidArm smokingArm(AbstractClientPlayer player) {
         return player.getMainArm().getOpposite();
     }
 
     /** Ob die Nebenhand die Zigarette dauerhaft halten kann. Sonst bleibt sie zwischen den Zügen im Mund. */
-    static boolean handFree(LocalPlayer player) {
+    static boolean handFree(AbstractClientPlayer player) {
         return player.getOffhandItem().isEmpty() && !player.getMainHandItem().has(DataComponents.MAP_ID);
     }
 
     /** So weit wird das Item der Nebenhand nach unten geschoben, solange die Rauchhand im Bild ist. */
     public static float offhandLowering(float partialTick) {
-        return 2f * RauchenClient.STATE.anim(Anim.RAISE, partialTick);
+        return 2f * Smoker.LOCAL.state.anim(Anim.RAISE, partialTick);
     }
 
     public static void firstPerson(ItemInHandRenderer renderer, float partialTick, PoseStack poseStack, SubmitNodeCollector collector, LocalPlayer player, int light) {
-        SmokeState state = RauchenClient.STATE;
+        SmokeState state = Smoker.LOCAL.state;
         tipValid = false;
         if (!state.isActive() || player.isScoping()) return;
 
@@ -156,7 +166,7 @@ public final class CigaretteRenderer {
             poseStack.translate(0f, drop, 0f);
             LIGHTER.apply(poseStack, side);
             poseStack.scale(0.42f, 0.42f, 0.42f);
-            renderer.renderItem(player, lighter(state), ItemDisplayContext.NONE, poseStack, collector, light);
+            renderer.renderItem(player, lighter(Smoker.LOCAL), ItemDisplayContext.NONE, poseStack, collector, light);
             poseStack.popPose();
         }
 
@@ -171,7 +181,7 @@ public final class CigaretteRenderer {
         hold.rest.lerp(hold.mouth, mouth).apply(poseStack, side);
         float scale = Mth.lerp(mouth, hold.restScale, hold.mouthScale);
         poseStack.scale(scale, scale, scale);
-        renderer.renderItem(player, cigarette(state), ItemDisplayContext.NONE, poseStack, collector, light);
+        renderer.renderItem(player, cigarette(Smoker.LOCAL), ItemDisplayContext.NONE, poseStack, collector, light);
         float[] glow = state.type().tip(state.stage());
         if (glow != null) {
             poseStack.last().pose().transformPosition((glow[0] - 8f) / 16f, (glow[1] - 8f) / 16f, (glow[2] - 8f) / 16f, tip);

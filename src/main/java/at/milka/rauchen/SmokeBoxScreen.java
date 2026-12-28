@@ -11,9 +11,9 @@ import net.minecraft.resources.Identifier;
 /** Die Schachtel: Sorte und Farbe auswählen. */
 public final class SmokeBoxScreen extends Screen {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(RauchenClient.ID, "textures/gui/schachtel.png");
-    private static final int WIDTH = 226, HEIGHT = 166;
-    private static final int SLOT = 38, SLOT_GAP = 4, SLOT_Y = 48;
-    private static final int SWATCH = 16, SWATCH_GAP = 5, SWATCH_Y = 122;
+    private static final int WIDTH = 226, HEIGHT = 208;
+    private static final int SLOT = 38, SLOT_GAP = 4, SLOT_Y = 48, PER_ROW = 5;
+    private static final int SWATCH = 16, SWATCH_GAP = 5, SWATCH_Y = 164;
     private static final int GOLD = 0xFFE9C46A, INK = 0xFF4A2A22;
 
     private int left, top;
@@ -29,8 +29,11 @@ public final class SmokeBoxScreen extends Screen {
     }
 
     private int slotX(int i) {
-        int count = SmokeType.values().length;
-        return left + (WIDTH - count * SLOT - (count - 1) * SLOT_GAP) / 2 + i * (SLOT + SLOT_GAP);
+        return left + (WIDTH - PER_ROW * SLOT - (PER_ROW - 1) * SLOT_GAP) / 2 + i % PER_ROW * (SLOT + SLOT_GAP);
+    }
+
+    private int slotY(int i) {
+        return top + SLOT_Y + i / PER_ROW * (SLOT + SLOT_GAP);
     }
 
     private int swatchX(int i) {
@@ -56,7 +59,7 @@ public final class SmokeBoxScreen extends Screen {
         SmokeType shown = RauchenConfig.type;
         SmokeType[] types = SmokeType.values();
         for (int i = 0; i < types.length; i++) {
-            int x = slotX(i), y = top + SLOT_Y;
+            int x = slotX(i), y = slotY(i);
             boolean hovered = inside(mouseX, mouseY, x, y, SLOT);
             if (hovered) shown = types[i];
             if (hovered) g.fill(x + 2, y + 2, x + SLOT - 2, y + SLOT - 2, 0x40FFFFFF);
@@ -70,8 +73,8 @@ public final class SmokeBoxScreen extends Screen {
             g.fakeItem(CigaretteRenderer.icon(types[i]), 0, 0);
             g.pose().popMatrix();
         }
-        centered(g, shown.title(), top + 92);
-        centered(g, Component.translatable("rauchen.farbe"), top + 109);
+        centered(g, shown.title(), top + 134);
+        centered(g, Component.translatable("rauchen.farbe"), top + 151);
 
         for (int i = 0; i < RauchenConfig.COLORS.length; i++) {
             int x = swatchX(i), y = top + SWATCH_Y;
@@ -98,7 +101,7 @@ public final class SmokeBoxScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         SmokeType[] types = SmokeType.values();
         for (int i = 0; i < types.length; i++) {
-            if (inside(event.x(), event.y(), slotX(i), top + SLOT_Y, SLOT)) {
+            if (inside(event.x(), event.y(), slotX(i), slotY(i), SLOT)) {
                 select(types[i], RauchenConfig.color);
                 return true;
             }

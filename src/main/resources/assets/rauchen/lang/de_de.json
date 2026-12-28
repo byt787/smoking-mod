@@ -15,6 +15,10 @@
  "rauchen.sorte.pfeife": "Pfeife",
  "rauchen.sorte.vape": "Vape",
  "rauchen.sorte.shisha": "Shisha",
+ "rauchen.sorte.joint": "Joint",
+ "rauchen.sorte.bong": "Bong",
+ "rauchen.sorte.drachenpfeife": "Drachenpfeife",
+ "rauchen.sorte.seifenblasen": "Seifenblasen-Pfeife",
  "rauchen.emote.winken": "Winken",
  "rauchen.emote.dab": "Dab",
  "rauchen.emote.jubeln": "Jubeln",
@@ -22,5 +26,13 @@
  "rauchen.emote.tanzen": "Tanzen",
  "rauchen.emote.sitzen": "Sitzen",
  "rauchen.emote.salutieren": "Salutieren",
- "rauchen.emote.chillen": "Chillen"
+ "rauchen.emote.chillen": "Chillen",
+ "rauchen.gedanke.0": "Haben Creeper eigentlich Knie?",
+ "rauchen.gedanke.1": "Boah, ich könnte jetzt 64 Kekse essen.",
+ "rauchen.gedanke.2": "Das Gras ist heute irgendwie grüner.",
+ "rauchen.gedanke.3": "Warte. Was wollte ich nochmal?",
+ "rauchen.gedanke.4": "Die Wolken sind auch nur Blöcke, Mann.",
+ "rauchen.gedanke.5": "Hat das Schaf mich gerade angeguckt?",
+ "rauchen.gedanke.6": "Alles ist so schön eckig.",
+ "rauchen.gedanke.7": "Wer hat an der Sonne gedreht?"
 }

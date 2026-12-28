@@ -1,24 +1,16 @@
 package at.milka.rauchen;
 
-import net.minecraft.client.CameraType;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-/** Emotes für die eigene Spielfigur. Andere Spieler sehen sie nicht. */
+/** Alle Emotes mit ihrer Körperhaltung. */
 public enum Emote {
     WINKEN(70), DAB(35), JUBELN(80), FACEPALM(70), TANZEN(0), SITZEN(0), SALUTIEREN(60), CHILLEN(0);
 
     /** Dauer in Ticks, 0 = läuft bis zur nächsten Bewegung. */
-    private final int duration;
-
-    private static Emote current;
-    private static int time;
-    private static float blend, lastBlend;
-    private static CameraType previousCamera;
+    final int duration;
 
     Emote(int duration) {
         this.duration = duration;
@@ -28,50 +20,10 @@ public enum Emote {
         return Component.translatable("rauchen.emote." + name().toLowerCase(java.util.Locale.ROOT));
     }
 
-    public static Emote current() {
-        return blend > 0f || lastBlend > 0f ? current : null;
-    }
-
-    static void play(Emote emote) {
-        Minecraft mc = Minecraft.getInstance();
-        if (previousCamera == null) {
-            previousCamera = mc.options.getCameraType();
-            // In der Ich-Perspektive sieht man sich selbst nicht, deshalb von vorne zeigen.
-            if (previousCamera.isFirstPerson()) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-        }
-        current = emote;
-        time = 0;
-    }
-
-    static void reset() {
-        if (previousCamera != null) Minecraft.getInstance().options.setCameraType(previousCamera);
-        previousCamera = null;
-        current = null;
-        blend = lastBlend = 0f;
-    }
-
-    static void tick(LocalPlayer player) {
-        lastBlend = blend;
-        if (current == null) return;
-        time++;
-        boolean moving = player.input.getMoveVector().lengthSquared() > 0f || !player.onGround() || player.isShiftKeyDown() || player.swinging || player.hurtTime > 0;
-        boolean over = moving && time > 3 || current.duration > 0 && time > current.duration || previousCamera == null;
-        if (over && previousCamera != null) {
-            Minecraft.getInstance().options.setCameraType(previousCamera);
-            previousCamera = null;
-        }
-        blend = Mth.clamp(blend + (over ? -0.2f : 0.17f), 0f, 1f);
-        if (over && blend == 0f && lastBlend == 0f) current = null;
-    }
-
-    /** Setzt die Körperhaltung, weich eingeblendet über die normale Animation. */
-    static void pose(PlayerModel model, float partialTick) {
-        float w = Mth.lerp(partialTick, lastBlend, blend);
-        if (current == null || w <= 0f) return;
-        w = w * w * (3f - 2f * w);
-        float t = time + partialTick;
+    /** Setzt die Körperhaltung über die normale Animation. */
+    void pose(PlayerModel model, float w, float t) {
         ModelPart head = model.head, right = model.rightArm, left = model.leftArm, rightLeg = model.rightLeg, leftLeg = model.leftLeg;
-        switch (current) {
+        switch (this) {
             case WINKEN -> {
                 set(right, w, 0f, 0f, 2.55f + 0.35f * Mth.sin(t * 0.55f));
                 head.zRot += w * 0.12f;

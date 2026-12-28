@@ -161,6 +161,21 @@ public final class SmokeState {
         enter(type.disposable ? Phase.FLICK : Phase.PUT_AWAY);
     }
 
+    /** Steigt mitten im Rauchen ein, ohne Anzünden. Für Mitspieler, die schon rauchen. */
+    void resume(SmokeType selected) {
+        reset();
+        type = selected;
+        remaining = 1f;
+        enter(Phase.SMOKING);
+        time = 1;
+    }
+
+    /** Übernimmt vom Mitspieler, ob es Rauchringe werden. */
+    void setRing(boolean value) {
+        ring = value;
+        if (ring) exhale = 34;
+    }
+
     public void reset() {
         enter(Phase.OFF);
         drag = exhale = tap = 0;
@@ -194,6 +209,9 @@ public final class SmokeState {
     }
 
     public Phase phase() { return phase; }
+    /** Raucht noch und ist nicht schon beim Wegwerfen oder Einstecken. */
+    boolean isSmoking() { return phase == Phase.LIGHTING || phase == Phase.SMOKING; }
+    boolean isRing() { return ring; }
     public boolean isActive() { return phase != Phase.OFF; }
     /** Es glimmt und qualmt. */
     public boolean isLit() { return phase == Phase.SMOKING || phase == Phase.LIGHTING && time >= EMBER; }
@@ -207,6 +225,8 @@ public final class SmokeState {
     public boolean isDragging() { return drag > 0; }
     /** Kurze Pause nach dem Zug, damit die Hand erst aus dem Weg ist. */
     public boolean isExhaling() { return exhale > 0 && !ring && exhale < 10 + (int) (25 * strength); }
+    /** Atmet gerade aus, egal ob Wolke oder Ringe. */
+    public boolean isBlowing() { return exhale > 0; }
     /** In diesem Tick fliegt ein neuer Rauchring los. */
     public boolean isRingTick() { return ring && (exhale == 30 || exhale == 18 || exhale == 6); }
     public boolean isRingWindow() { return drag >= RING_FROM && drag <= RING_TO; }

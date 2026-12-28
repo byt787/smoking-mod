@@ -13,10 +13,12 @@ import net.minecraft.util.Mth;
 public final class RauchenConfig {
     /** Farben für Rauch und Gerät. Die erste steht für den natürlichen Rauch, die letzte für Regenbogen. */
     public static final int[] COLORS = {0xE8E6E2, 0xF25C5C, 0xF59A3C, 0xF5D94A, 0x6CD36A, 0x4FB8F0, 0x9A6CF0, 0xF27CC0, 0xFFFFFF};
-    public static final int NATURAL = 0, RAINBOW = COLORS.length - 1;
+    public static final int NATURAL = 0, RAINBOW = SmokeType.COLOR_COUNT - 1;
 
     public static SmokeType type = SmokeType.ZIGARETTE;
     public static int color = NATURAL;
+    /** Mitspieler auch auf Servern ohne die Mod informieren, siehe {@link SkinChannel}. */
+    public static boolean shareWithoutServer = true;
 
     private RauchenConfig() {}
 
@@ -31,6 +33,7 @@ public final class RauchenConfig {
             p.load(reader);
             type = SmokeType.valueOf(p.getProperty("sorte", type.name()));
             color = Math.clamp(Integer.parseInt(p.getProperty("farbe", "0")), 0, RAINBOW);
+            shareWithoutServer = Boolean.parseBoolean(p.getProperty("ohne_server_teilen", "true"));
         } catch (IOException | IllegalArgumentException e) {
             RauchenClient.LOGGER.warn("Einstellungen konnten nicht gelesen werden, nehme Standardwerte", e);
         }
@@ -40,6 +43,7 @@ public final class RauchenConfig {
         Properties p = new Properties();
         p.setProperty("sorte", type.name());
         p.setProperty("farbe", Integer.toString(color));
+        p.setProperty("ohne_server_teilen", Boolean.toString(shareWithoutServer));
         try (Writer writer = Files.newBufferedWriter(file())) {
             p.store(writer, "Rauchen");
         } catch (IOException e) {
@@ -52,12 +56,12 @@ public final class RauchenConfig {
     }
 
     /** Farbe einer neuen Rauchwolke. */
-    static int smokeColor(SmokeType type, float time) {
+    static int smokeColor(SmokeType type, int color, float time) {
         return color == NATURAL ? type.smokeColor : color == RAINBOW ? rainbow(time) : COLORS[color];
     }
 
     /** Farbe von Feuerzeug, Vape und Shisha-Glas. */
-    static int deviceColor() {
+    static int deviceColor(int color) {
         return color == NATURAL ? 0xC8323A : color == RAINBOW ? 0xB060FF : COLORS[color];
     }
 }

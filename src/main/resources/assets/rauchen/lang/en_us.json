@@ -15,6 +15,10 @@
  "rauchen.sorte.pfeife": "Pipe",
  "rauchen.sorte.vape": "Vape",
  "rauchen.sorte.shisha": "Hookah",
+ "rauchen.sorte.joint": "Joint",
+ "rauchen.sorte.bong": "Bong",
+ "rauchen.sorte.drachenpfeife": "Dragon Pipe",
+ "rauchen.sorte.seifenblasen": "Bubble Pipe",
  "rauchen.emote.winken": "Wave",
  "rauchen.emote.dab": "Dab",
  "rauchen.emote.jubeln": "Cheer",
@@ -22,5 +26,13 @@
  "rauchen.emote.tanzen": "Dance",
  "rauchen.emote.sitzen": "Sit",
  "rauchen.emote.salutieren": "Salute",
- "rauchen.emote.chillen": "Chill"
+ "rauchen.emote.chillen": "Chill",
+ "rauchen.gedanke.0": "Do creepers have knees?",
+ "rauchen.gedanke.1": "I could eat 64 cookies right now.",
+ "rauchen.gedanke.2": "The grass looks extra green today.",
+ "rauchen.gedanke.3": "Wait. What was I doing?",
+ "rauchen.gedanke.4": "Clouds are just blocks, man.",
+ "rauchen.gedanke.5": "Did that sheep just look at me?",
+ "rauchen.gedanke.6": "Everything is so beautifully square.",
+ "rauchen.gedanke.7": "Who moved the sun?"
 }

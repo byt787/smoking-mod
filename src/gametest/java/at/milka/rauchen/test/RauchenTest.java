@@ -4,9 +4,11 @@ import at.milka.rauchen.RauchenClient;
 import at.milka.rauchen.RauchenConfig;
 import at.milka.rauchen.SmokeState;
 import at.milka.rauchen.SmokeType;
+import at.milka.rauchen.Smoker;
 import at.milka.rauchen.SmokeBoxScreen;
 import at.milka.rauchen.EmoteScreen;
 import at.milka.rauchen.Emote;
+import at.milka.rauchen.High;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -46,10 +48,12 @@ public class RauchenTest implements FabricClientGameTest {
         c.waitTicks(3);
 
         int color = 0;
+        String wanted = System.getenv().getOrDefault("RAUCHEN_SORTEN", "");
         for (SmokeType type : SmokeType.values()) {
+            if (!wanted.isEmpty() && !wanted.contains(type.name())) continue;
             RauchenConfig.type = type;
             RauchenConfig.color = color;
-            color += 2;
+            color = (color + 2) % RauchenConfig.COLORS.length;
             String name = "s_" + type.id();
             in.holdKeyFor(RauchenClient.key, 1);
             c.waitTicks(type.needsLighter ? 80 : 25);
@@ -81,6 +85,7 @@ public class RauchenTest implements FabricClientGameTest {
             c.waitTicks(25);
             in.releaseKey(o -> o.keyShift);
             check(!RauchenClient.STATE.isActive(), type + " beendet");
+            check(type.isWeed() == (High.level() > 0f) || !type.isWeed(), type + " Bildeffekt");
         }
         RauchenConfig.type = SmokeType.ZIGARETTE;
         RauchenConfig.color = 0;
@@ -91,12 +96,12 @@ public class RauchenTest implements FabricClientGameTest {
             c.waitForScreen(EmoteScreen.class);
             in.pressKey('1' + i);
             c.waitTicks(17);
-            check(Emote.current() == Emote.values()[i], "Emote " + Emote.values()[i]);
+            check(Smoker.LOCAL.emote.current() == Emote.values()[i], "Emote " + Emote.values()[i]);
             c.takeScreenshot("x_" + Emote.values()[i]);
         }
         in.holdKeyFor(o -> o.keyJump, 3);
         c.waitTicks(20);
-        check(Emote.current() == null, "Bewegung beendet Emote");
+        check(Smoker.LOCAL.emote.current() == null, "Bewegung beendet Emote");
         check(c.computeOnClient(mc -> mc.options.getCameraType().isFirstPerson()), "Kamera wieder in Ich-Perspektive");
         c.runOnClient(mc -> mc.options.fov().set(70));
     }

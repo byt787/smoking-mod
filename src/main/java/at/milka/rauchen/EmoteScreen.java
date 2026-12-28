@@ -54,7 +54,7 @@ public final class EmoteScreen extends Screen {
     private void play(int i) {
         onClose();
         RauchenClient.click();
-        Emote.play(Emote.values()[i]);
+        RauchenClient.playEmote(Emote.values()[i]);
     }
 
     @Override

@@ -50,6 +50,15 @@ final class SmokeParticles {
         add(new Bit(level, pos, speed, 0.02f + random.nextFloat() * 0.015f, 10 + random.nextInt(14), 0.5f, true, sprite("funke")), 0xFFFFFF);
     }
 
+    /** Seifenblase, die langsam aufsteigt und am Ende platzt. */
+    static void bubble(ClientLevel level, Vec3 pos, Vec3 speed, float size, int rgb) {
+        add(new Bubble(level, pos, speed, size, 60 + level.getRandom().nextInt(60), sprite("blase")), rgb);
+    }
+
+    static void sparkle(ClientLevel level, Vec3 pos, int rgb) {
+        add(new Bit(level, pos, new Vec3(0, 0.01, 0), 0.05f, 30, -0.01f, true, sprite("glitzer")), rgb);
+    }
+
     private abstract static class Base extends SingleQuadParticle {
         Base(ClientLevel level, Vec3 pos, Vec3 speed, TextureAtlasSprite sprite) {
             super(level, pos.x, pos.y, pos.z, sprite);
@@ -129,6 +138,33 @@ final class SmokeParticles {
             float t = (age + partialTick) / lifetime;
             // Der Ring weitet sich und wabert dabei ein wenig.
             return startSize * (0.35f + 1.9f * (float) Math.sqrt(t)) * (1f + 0.04f * Mth.sin((age + partialTick) * 0.5f));
+        }
+    }
+
+    private static final class Bubble extends Base {
+        private final float phase;
+
+        Bubble(ClientLevel level, Vec3 pos, Vec3 speed, float size, int lifetime, TextureAtlasSprite sprite) {
+            super(level, pos, speed, sprite);
+            quadSize = size;
+            this.lifetime = lifetime;
+            gravity = -0.008f;
+            friction = 0.94f;
+            phase = random.nextFloat() * Mth.TWO_PI;
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            xd += Mth.sin(age * 0.17f + phase) * 0.0012;
+            zd += Mth.cos(age * 0.13f + phase) * 0.0012;
+        }
+
+        @Override
+        public float getQuadSize(float partialTick) {
+            float t = age + partialTick;
+            float pop = Math.max(0f, t - lifetime + 2f) * 0.35f;
+            return quadSize * (Math.min(1f, 0.3f + t / 6f) + pop) * (1f + 0.05f * Mth.sin(t * 0.4f + phase));
         }
     }
 
