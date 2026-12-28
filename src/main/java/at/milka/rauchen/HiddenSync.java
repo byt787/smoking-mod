@@ -17,7 +17,7 @@ public final class HiddenSync {
     private static final Map<UUID, SkinChannel.Receiver> RECEIVERS = new HashMap<>();
     private static Set<UUID> nearby = Set.of();
     private static SkinChannel.Sender sender = new SkinChannel.Sender();
-    private static boolean bit;
+    private static boolean bit, radioSent;
 
     private HiddenSync() {}
 
@@ -36,8 +36,13 @@ public final class HiddenSync {
             nearby = Set.of();
             return;
         }
-        if (!nearby.containsAll(now)) sender.refresh();
+        boolean someoneNew = !nearby.containsAll(now);
+        if (someoneNew) sender.refresh();
         nearby = now;
+        if (Radio.isOn() != radioSent || someoneNew && radioSent) {
+            radioSent = Radio.isOn();
+            sender.event(radioSent ? SkinChannel.RADIO_ON : SkinChannel.RADIO_OFF);
+        }
         set(mc, sender.tick(smoke, look, dragging, ring, emote));
     }
 
@@ -47,6 +52,7 @@ public final class HiddenSync {
 
     /** Sendet nichts mehr und lässt die Skin-Einstellungen so zurück, wie sie waren. */
     static void silence(Minecraft mc) {
+        radioSent = false;
         sender = new SkinChannel.Sender();
         set(mc, false);
     }
@@ -62,7 +68,7 @@ public final class HiddenSync {
         RECEIVERS.clear();
         nearby = Set.of();
         sender = new SkinChannel.Sender();
-        bit = false;
+        bit = radioSent = false;
     }
 
     /** Die Daten einer Spielfigur haben sich geändert. */
@@ -162,6 +168,9 @@ public final class HiddenSync {
                     if (known == null || !known.state.isOfferingFire()) receive(SmokeSignal.Kind.OFFER_FIRE, 0);
                 }
                 case SkinChannel.ACCEPT -> receive(SmokeSignal.Kind.ACCEPT, 0);
+                case SkinChannel.RADIO_ON, SkinChannel.RADIO_OFF -> {
+                    if (Minecraft.getInstance().level.getPlayerByUUID(player) instanceof AbstractClientPlayer other) Radio.receive(other, code == SkinChannel.RADIO_ON);
+                }
                 case SkinChannel.HANDED -> receiveKnown(SmokeSignal.Kind.HANDED, 0);
                 default -> {}
             }

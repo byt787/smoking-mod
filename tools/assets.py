@@ -43,6 +43,9 @@ mat('dose',21,lambda x,y:(250,250,250) if (x,y) in((4,1),(3,2),(4,2),(2,3),(3,3)
 mat('chip',22,lambda x,y:add((240,196,92),n(10)-(26 if (x*3+y*5)%11==0 else 0)))
 mat('tuete',23,lambda x,y:(250,222,130) if y==4 else add((222,222,222),(24 if x in(1,2) else 0)-(26 if x==7 else 0)+n(5)))
 mat('kaugummi',24,lambda x,y:(255,255,255) if (x,y) in((1,1),(2,1),(1,2)) else add((224,224,224),-y*4+n(2)))
+mat('rot',27,lambda x,y:add((196,44,52),(30 if y==0 or x==0 else 0)-(34 if y==7 or x==7 else 0)+n(4)))
+mat('box',25,lambda x,y:(28,30,36) if (x-3.5)**2+(y-3.5)**2>14.5 else (150,154,164) if (x-3.5)**2+(y-3.5)**2>8.5 else (92,96,106) if (x-3.5)**2+(y-3.5)**2<1.5 else (46,48,56))
+mat('kassette',26,lambda x,y:(236,228,206) if y in(1,) else (30,26,30) if (x in(2,5) and y==4) else (222,120,60) if y in(2,6) else (206,196,172) if 0<x<7 and 0<y<7 else (60,64,72))
 im.save(R+'textures/item/teile.png')
 # --- Muster: links 8x16 für hohe Flächen, rechts 8x8 für breite ---
 def heart(x,y): return ('........','.##..##.','########','########','.######.','..####..','...##...','........')[y][x]=='#'
@@ -115,6 +118,11 @@ for s in range(10):
     p=0+8*s/9
     model(f'zigarre_{s}',C+[rod(p,12.3,1.2,'tabak'),rod(p-.5,p,1.21,'glut',11),rod(p-1.3,p-.5,1.08,'asche')],G(1.0,(25,120,0)))
     model(f'zigarre_{s}_zug',C+[rod(p,12.3,1.2,'tabak'),rod(p-.9,p,1.24,'glut',15),rod(p-1.3,p-.9,1.08,'asche',6)])
+model('radio',[cube([0,0,5],[16,9,11],'rot'),cube([-.2,8.6,4.8],[16.2,9.3,11.2],'metall'),cube([-.2,-.1,4.8],[16.2,.5,11.2],'schwarz'),
+    cube([.7,1,4.6],[6,6.6,5],'box'),cube([10,1,4.6],[15.3,6.6,5],'box'),cube([6.4,1.4,4.7],[9.6,4.4,5],'kassette'),cube([6.4,4.9,4.6],[9.6,6.4,5],'led_an',10),
+    *[cube([1.2+i*1.6,7.2,4.6],[2.2+i*1.6,8,5],'metall' if i%3 else 'gold') for i in range(9)],
+    cube([1.6,9.3,7.4],[2.8,12.6,8.6],'metall'),cube([13.2,9.3,7.4],[14.4,12.6,8.6],'metall'),cube([1.6,12.4,7.2],[14.4,13.6,8.8],'schwarz'),
+    cube([14.9,9.3,9.6],[15.3,18,10],'metall'),cube([14.7,18,9.4],[15.5,18.8,10.2],'glut')])
 def pipe(top,l):
     b=[cube([7.2,7.5,12],[8.8,8.5,14],'schwarz'),cube([7.4,7.4,9.6],[8.6,8.6,12],'schwarz'),cube([7.1,7.1,9.1],[8.9,8.9,9.6],'metall'),cube([7.2,7,5],[8.8,8.7,9.1],'holz'),
        cube([6.2,6.4,1.7],[9.8,7.4,5.3],'holz'),cube([5.8,7.4,1.3],[10.2,11,2.1],'holz'),cube([5.8,7.4,4.9],[10.2,11,5.7],'holz'),cube([5.8,7.4,2.1],[6.6,11,4.9],'holz'),cube([9.4,7.4,2.1],[10.2,11,4.9],'holz'),
@@ -275,6 +283,19 @@ g=Image.new('RGBA',(128,64)); d=ImageDraw.Draw(g)
 for k,(c,h,s) in enumerate([((88,24,32,235),(150,48,54,255),(56,12,20,255)),((160,40,48,250),(233,196,106,255),(176,128,54,255))]):
     y=k*26; d.rectangle([1,y,76,y+25],fill=O); d.rectangle([0,y+1,77,y+24],fill=O); bev(2,y+2,75,y+23,c,h,s)
 g.save(R+'textures/gui/emote.png')
+# --- Radio (300x206) ---
+W,H=300,206; g=Image.new('RGBA',(512,256)); d=ImageDraw.Draw(g)
+d.rectangle([2,0,W-3,H-1],fill=O); d.rectangle([0,2,W-1,H-3],fill=O)
+bev(3,3,W-4,H-4,(58,60,70,255),(112,116,130,255),(32,33,40,255))
+for x in range(6,W-6):
+    for y in range(6,H-6):
+        if x%4==0 and y%4==(x//4%2)*2: d.point([x,y],fill=(46,48,57,255))
+bev(5,5,W-6,34,RD,(196,62,66,255),(96,18,28,255))
+bev(12,10,W-13,29,(14,34,30,255),(8,18,16,255),(60,84,78,255))
+for y in range(12,29,2): d.line([13,y,W-14,y],fill=(17,41,36,255))
+for x0,x1 in((8,106),(110,W-9)): bev(x0,39,x1,164,(30,31,38,255),(18,19,24,255),(84,88,100,255))
+bev(5,168,W-6,H-6,(74,77,88,255),(112,116,130,255),(40,42,50,255))
+g.save(R+'textures/gui/radio.png')
 # --- Sprachen ---
 de={'key.rauchen.rauchen':'Rauchen (halten = ziehen)','key.rauchen.schachtel':'Schachtel öffnen','key.rauchen.emotes':'Emotes','key.category.rauchen.rauchen':'Rauchen',
 'rauchen.an.wegwerfen':'%s halten = ziehen, Schleichen + %s = wegschnippen','rauchen.an.einstecken':'%s halten = ziehen, Schleichen + %s = einstecken','rauchen.leer':'Aufgeraucht',
@@ -289,6 +310,7 @@ en={'key.rauchen.rauchen':'Smoke (hold = drag)','key.rauchen.schachtel':'Open sm
 for i,(a,b) in enumerate([('Haben Creeper eigentlich Knie?','Do creepers have knees?'),('Boah, ich könnte jetzt 64 Kekse essen.','I could eat 64 cookies right now.'),('Das Gras ist heute irgendwie grüner.','The grass looks extra green today.'),('Warte. Was wollte ich nochmal?','Wait. What was I doing?'),('Die Wolken sind auch nur Blöcke, Mann.','Clouds are just blocks, man.'),('Hat das Schaf mich gerade angeguckt?','Did that sheep just look at me?'),('Alles ist so schön eckig.','Everything is so beautifully square.'),('Wer hat an der Sonne gedreht?','Who moved the sun?')]):
     de[f'rauchen.gedanke.{i}']=a; en[f'rauchen.gedanke.{i}']=b
 def both(k,a,b): de['rauchen.'+k]=a; en['rauchen.'+k]=b
+de['key.rauchen.radio']='Radio'; en['key.rauchen.radio']='Radio'; de['key.rauchen.pinkeln']='Pinkeln'; en['key.rauchen.pinkeln']='Pee'
 de['key.rauchen.teilen']='Teilen / annehmen'; en['key.rauchen.teilen']='Share / accept'
 for k,a,b in [('ring','Jetzt loslassen: %s!','Release now: %s!'),('trick.riesenblase','Riesenblase','Giant bubble'),('an.snack','%s halten = genießen, Schleichen + %s = einstecken','Hold %s = enjoy, sneak + %s = put away'),
  ('reiter.rauchen','Rauchen','Smoke'),('reiter.snacks','Ohne Rauch','Smoke-free'),
@@ -297,6 +319,11 @@ for k,a,b in [('ring','Jetzt loslassen: %s!','Release now: %s!'),('trick.riesenb
  ('flavor','Aroma: %s','Flavor: %s'),('flavor.neutral','Neutral','Plain'),('flavor.erdbeere','Erdbeere','Berry'),('flavor.minze','Minze','Mint'),('flavor.blaubeere','Blaubeere','Blueb.'),('flavor.zitrone','Zitrone','Lemon'),('flavor.melone','Melone','Melon'),
  ('trick','Trick: %s','Trick: %s'),('trick.ringe','Rauchringe','Rings'),('trick.doppelringe','Doppelringe','Twin rings'),('trick.ring_durch_ring','Ring im Ring','Ring in ring'),('trick.drache','Drache','Dragon'),
  ('trip','Trip: %s','Trip: %s'),('trip.zufall','Zufall','Random'),('trip.farben','Farben','Colors'),('trip.zeitlupe','Zeitlupe','Slow-mo'),('trip.regenbogen','Regenbogen','Rainbow'),('trip.tanz','Blocktanz','Dancing'),
+ ('radio','Radio','Radio'),('radio.aus','Such dir einen Song aus','Pick a song'),('radio.laeuft','Radio: %s','Radio: %s'),('radio.kaputt','Das Radio kann das nicht abspielen: %s','The radio can\'t play this: %s'),
+ ('radio.hoert','%1$s macht Musik an: %2$s','%1$s plays music: %2$s'),('radio.allein','Radio: %s (nur du hörst es: Server ohne Mod, Sprachchat nicht bereit)','Radio: %s (only you hear it: no mod on the server, voice chat not ready)'),
+ ('radio.ordner_neu','+ Musikordner','+ Music folder'),('radio.leer.1','Noch keine Musik','No music yet'),('radio.leer.2','Klick links auf "+ Musikordner"','Click "+ Music folder" on the left'),('radio.leer.3','oder zieh einen Ordner ins Fenster.','or drop a folder on the window.'),('radio.leer.4','MP3, OGG und WAV gehen.','MP3, OGG and WAV work.'),
+ ('radio.keine_songs','Hier ist nichts zum Abspielen','Nothing to play here'),('radio.sucht','Suche Musik ...','Looking for music ...'),('radio.waehlen','Musikordner für das Radio auswählen','Choose a music folder for the radio'),
+ ('radio.herstellen','Hierher','Move here'),('radio.stop','Aus','Off'),('radio.zufall','Zufall','Shuffle'),('radio.laut','Laut: %s%%','Vol: %s%%'),
  ('drehen.an','Selbst drehen: an','Roll it: on'),('drehen.aus','Selbst drehen: aus','Roll it: off'),('drehen.0','%s = Gras drauflegen','%s = add the weed'),('drehen.1','%s = zusammenrollen','%s = roll it up'),('drehen.2','%s = anlecken und zukleben','%s = lick and seal'),
  ('teilen.niemand','Schau einen Mitspieler an, der die Mod auch hat','Look at a player who has the mod too'),('teilen.geht_nicht','%s kann man nicht weitergeben','You can\'t pass this: %s'),
  ('teilen.angeboten','Du reichst %s an %s','You offer %s to %s'),('teilen.feuer_angeboten','Du bietest %s Feuer an','You offer %s a light'),('teilen.angenommen','%s nimmt an','%s accepts'),('teilen.keine_antwort','Niemand hat zugegriffen','Nobody took it'),

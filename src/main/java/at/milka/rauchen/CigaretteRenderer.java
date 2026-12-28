@@ -255,6 +255,10 @@ public final class CigaretteRenderer {
         poseStack.popPose();
     }
 
+    static ItemStack radio() {
+        return stack("radio");
+    }
+
     static ItemStack rainbow() {
         return stack("regenbogen");
     }

@@ -33,8 +33,8 @@ public final class RauchenClient implements ClientModInitializer {
 
     public static final Logger LOGGER = LoggerFactory.getLogger(ID);
 
-    // Tastencodes: R, N, K und J sind in Minecraft selbst nicht belegt.
-    public static KeyMapping key, boxKey, emoteKey, shareKey;
+    // Tastencodes: R, N, K, J, H und I sind in Minecraft selbst nicht belegt.
+    public static KeyMapping key, boxKey, emoteKey, shareKey, radioKey, peeKey;
 
     @Override
     public void onInitializeClient() {
@@ -44,8 +44,13 @@ public final class RauchenClient implements ClientModInitializer {
         boxKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.schachtel", 'N', category));
         emoteKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.emotes", 'K', category));
         shareKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.teilen", 'J', category));
+        radioKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.radio", 'H', category));
+        peeKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.pinkeln", 'I', category));
+        RadioLibrary.rescan();
         ClientTickEvents.END_CLIENT_TICK.register(RauchenClient::tick);
         ClientPlayNetworking.registerGlobalReceiver(SmokeSignal.TYPE, (signal, context) -> Smoker.receive(signal));
+        ClientPlayNetworking.registerGlobalReceiver(RadioSignal.TYPE, (signal, context) -> Radio.receive(signal));
+        ClientPlayNetworking.registerGlobalReceiver(RadioBlock.TYPE, (block, context) -> Radio.receive(block));
         LevelRenderEvents.COLLECT_SUBMITS.register(WorldProps::render);
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof AvatarRenderer<?> avatar) {
@@ -60,6 +65,9 @@ public final class RauchenClient implements ClientModInitializer {
             Smoker.OTHERS.clear();
             WorldProps.clear();
             HiddenSync.reset();
+            Radio.reset();
+        } else {
+            Radio.tick(mc, player);
         }
         if (player == null || mc.level == null || !player.isAlive() || player.isSpectator()) {
             Smoker.LOCAL.clear();
@@ -74,6 +82,8 @@ public final class RauchenClient implements ClientModInitializer {
 
         while (boxKey.consumeClick()) mc.gui.setScreen(new SmokeBoxScreen());
         while (emoteKey.consumeClick()) mc.gui.setScreen(new EmoteScreen());
+        while (radioKey.consumeClick()) mc.gui.setScreen(new RadioScreen());
+        while (peeKey.consumeClick()) pee();
         while (shareKey.consumeClick()) Sharing.press(mc, player);
         Sharing.tick(mc, player);
         WorldProps.tick(mc, player);
@@ -171,6 +181,7 @@ public final class RauchenClient implements ClientModInitializer {
             default -> {}
         }
         WorldProps.tickHookah(smoker, player);
+        if (smoker.emote.isPlaying() && smoker.emote.current() == Emote.PINKELN) stream(mc, player, smoker.emote.time(), random);
 
         if (state.isDragging() && state.dragTicks() % 7 == 1) {
             switch (type) {
@@ -265,6 +276,28 @@ public final class RauchenClient implements ClientModInitializer {
                 default -> throw new IllegalArgumentException(kind.name());
             });
         }
+    }
+
+    private static void pee() {
+        EmotePlayer emote = Smoker.LOCAL.emote;
+        if (emote.isPlaying() && emote.current() == Emote.PINKELN) emote.stop();
+        else emote.play(Emote.PINKELN);
+    }
+
+    /** Gelber Strahl in Blickrichtung. Wer höher schaut, kommt weiter. */
+    private static void stream(Minecraft mc, AbstractClientPlayer player, int time, RandomSource random) {
+        if (time < 8 || time > 150 && time % 7 > 1) return;
+        // Zum Ende hin lässt der Druck nach.
+        double power = time > 150 ? 0.45 : Math.min(1.0, Math.min((time - 6) / 10.0, (165 - time) / 40.0));
+        Vec3 forward = Vec3.directionFromRotation(0f, player.getYRot());
+        Vec3 from = player.position().add(forward.scale(0.32)).add(0, player.isCrouching() ? 0.6 : 0.72, 0);
+        double up = Math.clamp(0.13 - player.getXRot() * 0.0035, -0.05, 0.3);
+        for (int i = 0; i < 4; i++) {
+            Vec3 jitter = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(0.004);
+            Vec3 speed = forward.scale(0.17 * power).add(0, up * power, 0).add(jitter);
+            SmokeParticles.drop(mc.level, from.add(speed.scale(i / 4.0)), speed, 0xF4D83C);
+        }
+        if (time % 3 == 0) sound(player, SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, 0.5f, 1.3f + random.nextFloat() * 0.5f);
     }
 
     private static CameraType previousCamera;

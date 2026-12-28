@@ -27,7 +27,7 @@ public final class EmoteScreen extends Screen {
     }
 
     private int at(double mx, double my) {
-        for (int i = 0; i < Emote.values().length; i++) {
+        for (int i = 0; i < Emote.IN_WHEEL; i++) {
             if (mx >= x(i) && mx < x(i) + W && my >= y(i) && my < y(i) + H) return i;
         }
         return -1;
@@ -43,7 +43,7 @@ public final class EmoteScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, a);
         g.centeredText(font, title, width / 2, height / 2 - 4, GOLD);
         int hovered = at(mouseX, mouseY);
-        for (int i = 0; i < Emote.values().length; i++) {
+        for (int i = 0; i < Emote.IN_WHEEL; i++) {
             boolean active = i == hovered;
             g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x(i), y(i), 0f, active ? H : 0f, W, H, 128, 64);
             g.text(font, Integer.toString(i + 1), x(i) + 6, y(i) + 9, GOLD);
@@ -68,7 +68,7 @@ public final class EmoteScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int i = event.key() - '1';
-        if (i >= 0 && i < Emote.values().length) {
+        if (i >= 0 && i < Emote.IN_WHEEL) {
             play(i);
             return true;
         }

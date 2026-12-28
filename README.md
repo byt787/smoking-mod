@@ -1,6 +1,6 @@
 # Rauchen – Smoking Mod for Minecraft
 
-Smoke in Minecraft with your own visible hand, a lighter, smoke tricks and emotes, and share it with friends. Non-smokers get soap bubbles, lollipops and snacks. The mod is **purely visual**: it registers no items or blocks and changes nothing about the gameplay. Everyone who has the mod sees what the others are smoking, and the server doesn't need it.
+Smoke in Minecraft with your own visible hand, a lighter, smoke tricks and emotes, and share it with friends. Non-smokers get soap bubbles, lollipops and snacks, and a radio plays your own music for everyone around. The mod is **purely visual**: it registers no items or blocks and changes nothing about the gameplay. Everyone who has the mod sees what the others are smoking, and the server doesn't need it.
 
 ![Preview](docs/vorschau.gif)
 
@@ -12,7 +12,7 @@ Smoke in Minecraft with your own visible hand, a lighter, smoke tricks and emote
 | [Fabric Loader](https://fabricmc.net/use/installer/) | 0.19.3 or newer |
 | [Fabric API](https://modrinth.com/mod/fabric-api) | the build for 26.2 |
 
-Download [`rauchen-4.0.0.jar`](https://github.com/byt787/smoking-mod/raw/main/download/rauchen-4.0.0.jar) (or [build it yourself](#building)), put it in `.minecraft/mods` together with Fabric API, and start the Fabric profile. Remove the jar of an older version first.
+Download [`rauchen-5.0.0.jar`](https://github.com/byt787/smoking-mod/raw/main/download/rauchen-5.0.0.jar) (or [build it yourself](#building)), put it in `.minecraft/mods` together with Fabric API, and start the Fabric profile. Remove the jar of an older version first.
 
 Everyone who wants to see each other needs the same version of the mod. Older jars are in [`download`](download).
 
@@ -25,6 +25,8 @@ Everyone who wants to see each other needs the same version of the mod. Older ja
 | **Sneak + R** | Flick away or put away |
 | **J** | Pass your joint, offer a light, accept an offer, or join a hookah |
 | **N** | Open the smoke box to pick a type, color, pattern, flavor, trick and trip |
+| **H** | Open the radio |
+| **I** | Pee, press again to stop |
 | **K** | Open the emotes, then click one or press 1 to 8 |
 
 You can rebind every key in the controls menu.
@@ -45,6 +47,7 @@ You can rebind every key in the controls menu.
 - **Animations** in first person with your own skin, and in third person (F5).
 - **Ash and sparks:** ash is tapped off after a drag. Flicked butts fly, bounce off walls and keep smoldering on the ground.
 - **Eight emotes:** wave, dab, cheer, facepalm, dance, sit, salute and chill. Moving cancels them.
+- **Peeing:** a harmless pixel gag, fully clothed. Look up to aim further. It leaves small puddles and hisses on fire.
 - With an item in your off hand, the cigarette stays in your mouth and your hand only comes up for a drag.
 - The game text is available in English and German.
 
@@ -61,6 +64,24 @@ Look at a player who has the mod too, from up to five blocks away, and press **J
 - **Pass a joint:** you hold it out, your friend presses J and smokes on.
 - **Give a light:** if you aren't smoking, you offer your lighter. Your friend presses J and their smoke gets lit.
 - **Hookah round:** stand next to a friend's hookah and press J to get your own hose.
+
+## Radio
+
+![Peeing, the radio menu and the radio in the world](docs/radio.png)
+
+Press **H** and click "+ Music folder", or drop a folder on the window. Every folder with songs in it becomes an album. MP3, OGG (Vorbis) and WAV work. Click a song and the radio appears next to you.
+
+The others **don't need the files**, the music itself is sent to them:
+
+| Server | Who hears it | What they need |
+| --- | --- | --- |
+| has this mod, or a world hosted by someone who has it | everyone within about 32 blocks of the radio, in sync | this mod |
+| only has [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) | everyone who can hear you talk, from your position | Simple Voice Chat |
+| has neither | only you | |
+
+With Simple Voice Chat, the music is mixed into your voice, even while you are muted. You need a connected microphone, and voice chat must not be disabled. If you are in a group, the group hears it like your voice. The sound is made for speech by default. If you run the server, `codec=AUDIO` in the voice chat's server settings sounds better for music.
+
+The music is sent in mono with 32 kHz, about 16 KB per second per listener when the server has this mod.
 
 ## Multiplayer
 
@@ -86,5 +107,7 @@ You need Java 25.
 `python3 tools/assets.py` generates the models, textures and language files. It needs Pillow.
 
 ## License
+
+MP3 playback uses [JLayer](https://central.sonatype.com/artifact/javazoom/jlayer) (LGPL), which is included in the jar as a separate library.
 
 [MIT](LICENSE)

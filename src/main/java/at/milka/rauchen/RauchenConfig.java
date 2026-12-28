@@ -5,6 +5,8 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.util.Mth;
@@ -26,6 +28,11 @@ public final class RauchenConfig {
     /** Mitspieler auch auf Servern ohne die Mod informieren, siehe {@link SkinChannel}. */
     public static boolean shareWithoutServer = true;
 
+    /** Musikordner fürs Radio und seine Lautstärke in Prozent. */
+    static final List<String> radioFolders = new ArrayList<>();
+    static int radioVolume = 70;
+    static boolean radioShuffle;
+
     private RauchenConfig() {}
 
     private static Path file() {
@@ -45,6 +52,9 @@ public final class RauchenConfig {
             trip = High.Trip.valueOf(p.getProperty("trip", trip.name()));
             roll = Boolean.parseBoolean(p.getProperty("selbst_drehen", "true"));
             shareWithoutServer = Boolean.parseBoolean(p.getProperty("ohne_server_teilen", "true"));
+            radioVolume = Math.clamp(Integer.parseInt(p.getProperty("radio_lautstaerke", "70")), 0, 100);
+            radioShuffle = Boolean.parseBoolean(p.getProperty("radio_zufall", "false"));
+            p.getProperty("radio_ordner", "").lines().filter(line -> !line.isBlank()).forEach(radioFolders::add);
         } catch (IOException | IllegalArgumentException e) {
             RauchenClient.LOGGER.warn("Einstellungen konnten nicht gelesen werden, nehme Standardwerte", e);
         }
@@ -60,6 +70,9 @@ public final class RauchenConfig {
         p.setProperty("trip", trip.name());
         p.setProperty("selbst_drehen", Boolean.toString(roll));
         p.setProperty("ohne_server_teilen", Boolean.toString(shareWithoutServer));
+        p.setProperty("radio_ordner", String.join("\n", radioFolders));
+        p.setProperty("radio_lautstaerke", Integer.toString(radioVolume));
+        p.setProperty("radio_zufall", Boolean.toString(radioShuffle));
         try (Writer writer = Files.newBufferedWriter(file())) {
             p.store(writer, "Rauchen");
         } catch (IOException e) {

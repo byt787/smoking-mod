@@ -19,9 +19,12 @@ public final class SkinChannel {
     private static final int LONG_MESSAGE = 17, SHORT_MESSAGE = 9;
 
     static final int NOTHING = -1;
-    // Kurze Nachrichten: 0 bis 15 sind die Sorten, 16 bis 23 die Emotes, dann alles andere.
-    private static final int EMOTES = 16;
+    // Kurze Nachrichten: 0 bis 14 sind die Sorten, 15 ist Pinkeln, 16 bis 23 die Emotes, dann alles andere.
+    private static final int PEE = 15, PEE_EMOTE = 8, EMOTES = 16;
     static final int ROLLING = 24, OFFER = 25, OFFER_FIRE = 26, ACCEPT = 27, HANDED = 28;
+    /** Selten und nicht eilig, deshalb als lange Nachrichten: Zahlen, die es beim Aussehen nicht gibt. */
+    static final int RADIO_ON = 32, RADIO_OFF = 33;
+    private static final int LONG_EVENTS = 1500;
     private static final int EMOTE_END = 30, END = 31;
 
     private SkinChannel() {}
@@ -108,7 +111,7 @@ public final class SkinChannel {
             if (!events.isEmpty()) {
                 again = events.poll();
                 againFor = 160;
-                send(true, again);
+                sendEvent(again);
             } else if (smoke != sentSmoke) {
                 sentSmoke = smoke;
                 sendSmoke(smoke);
@@ -122,7 +125,7 @@ public final class SkinChannel {
                 emoteRepeats--;
                 sendEmote(emote);
             } else if (again != NOTHING && !dragWanted) {
-                send(true, again);
+                sendEvent(again);
                 again = NOTHING;
             } else if (dragWanted) {
                 dragWanted = false;
@@ -160,12 +163,17 @@ public final class SkinChannel {
             events.add(code);
         }
 
+        private void sendEvent(int code) {
+            if (code < RADIO_ON) send(true, code);
+            else send(false, LONG_EVENTS + code);
+        }
+
         private void sendSmoke(int smoke) {
             send(true, smoke == NOTHING ? END : smoke);
         }
 
         private void sendEmote(int emote) {
-            send(true, emote == NOTHING ? EMOTE_END : emote == ROLLING ? ROLLING : EMOTES + emote);
+            send(true, emote == NOTHING ? EMOTE_END : emote == ROLLING ? ROLLING : emote == PEE_EMOTE ? PEE : EMOTES + emote);
         }
 
         private void send(boolean isShort, int value) {
@@ -186,7 +194,7 @@ public final class SkinChannel {
         void release(boolean ring);
         void emote(int id);
         void emoteEnd();
-        /** ROLLING, OFFER, OFFER_FIRE, ACCEPT oder HANDED. */
+        /** ROLLING, OFFER, OFFER_FIRE, ACCEPT, HANDED, RADIO_ON oder RADIO_OFF. */
         void event(int code);
     }
 
@@ -240,7 +248,9 @@ public final class SkinChannel {
             int value = bits >> checks & (isShort ? 0x1F : 0x7FF);
             if ((bits & (1 << checks) - 1) != check(isShort, value)) return;
             ready = true;
-            if (!isShort) listener.look(value);
+            if (!isShort && value >= LONG_EVENTS) listener.event(value - LONG_EVENTS);
+            else if (!isShort) listener.look(value);
+            else if (value == PEE) listener.emote(PEE_EMOTE);
             else if (value < EMOTES) listener.smoke(value);
             else if (value == END) listener.end();
             else if (value == EMOTE_END) listener.emoteEnd();

@@ -3,6 +3,7 @@ package at.milka.rauchen.test;
 import at.milka.rauchen.Emote;
 import at.milka.rauchen.EmoteScreen;
 import at.milka.rauchen.RauchenClient;
+import at.milka.rauchen.RadioProbe;
 import at.milka.rauchen.RauchenConfig;
 import at.milka.rauchen.SmokeSignal;
 import at.milka.rauchen.SmokeType;
@@ -10,10 +11,13 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 
 /** Zwei Clients auf einem Server: "Raucher" macht etwas, "Zuschauer" macht Bilder davon. */
 public class MultiplayerDemo implements ClientModInitializer {
@@ -30,10 +34,12 @@ public class MultiplayerDemo implements ClientModInitializer {
             if (tick == 0 && mc.level.players().size() < 2) return;
             tick++;
             boolean sharing = "teilen".equals(System.getenv("RAUCHEN_DEMO"));
-            if (sharing) share(mc, role.equals("Raucher"));
+            boolean radio = "radio".equals(System.getenv("RAUCHEN_DEMO"));
+            if (radio) radio(mc, role.equals("Raucher"));
+            else if (sharing) share(mc, role.equals("Raucher"));
             else if (role.equals("Raucher")) smoke(mc);
             else watch(mc);
-            if (tick > (sharing ? 1500 : 890)) mc.stop();
+            if (tick > (radio ? 880 : sharing ? 1500 : 890)) mc.stop();
         });
     }
 
@@ -72,6 +78,32 @@ public class MultiplayerDemo implements ClientModInitializer {
         if (tick == 280 || tick == 480 || tick == 850 || tick == 1240 || tick == 1330) {
             System.out.println("[demo] " + mc.getUser().getName() + " " + tick + ": " + RauchenClient.STATE.phase() + " " + RauchenClient.STATE.type());
         }
+    }
+
+    /** Einer pinkelt und macht Musik aus einem Ordner an, den der andere nicht hat. */
+    private void radio(Minecraft mc, boolean first) {
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (first) {
+            if (tick == 40) KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate('I'));
+            if (tick == 230) KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate('H'));
+            // Erster Song in der Liste, später weiter und aus.
+            if (tick == 240) click(mc, 140, 47);
+            if (tick == 250) mc.gui.setScreen(null);
+            if (tick == 470) KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate('H'));
+            if (tick == 480) click(mc, 75, 180);
+            if (tick == 600) click(mc, 75, 180);
+            if (tick == 840) click(mc, 45, 180);
+            shots(mc, "raucher", 80, 236, 300, 495, 780);
+        } else {
+            shots(mc, "zuschauer", 100, 160, 235, 330, 520, 860);
+        }
+        if (first && System.getenv("RAUCHEN_SPRACHCHAT") != null && tick == 1) RadioProbe.fakeVoiceChat();
+        if (tick % 60 == 0 && tick >= 240) System.out.println("[demo] " + mc.getUser().getName() + " " + tick + ": " + RadioProbe.state());
+    }
+
+    private static void click(Minecraft mc, int x, int y) {
+        var screen = mc.gui.screen();
+        screen.mouseClicked(new MouseButtonEvent((screen.width - 300) / 2.0 + x, (screen.height - 206) / 2.0 + y, new MouseButtonInfo(0, 0)), false);
     }
 
     private static void shareKey() {

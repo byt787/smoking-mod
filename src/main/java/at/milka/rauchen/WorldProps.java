@@ -62,17 +62,21 @@ final class WorldProps {
             smoker.hookahYaw = smoker.hookahHost.hookahYaw;
             return;
         }
+        smoker.hookah = floorBeside(player, CigaretteRenderer.smokingArm(player) == HumanoidArm.RIGHT ? 0.75 : -0.75, 1.5);
+        smoker.hookahYaw = player.getYRot();
+    }
+
+    /** Platz auf dem Boden schräg vor dem Spieler, rechts bei positivem side. Null, wenn darunter nichts ist. */
+    static Vec3 floorBeside(AbstractClientPlayer player, double side, double ahead) {
         Vec3 forward = Vec3.directionFromRotation(0f, player.getYRot());
-        double side = CigaretteRenderer.smokingArm(player) == HumanoidArm.RIGHT ? 1 : -1;
         Vec3 right = Vec3.directionFromRotation(0f, player.getYRot() + 90f);
         Vec3 start = player.getEyePosition();
-        Vec3 wanted = start.add(forward.scale(1.5)).add(right.scale(side * 0.75));
+        Vec3 wanted = start.add(forward.scale(ahead)).add(right.scale(side));
         // Nicht in Wände stellen, dann nach unten bis zum Boden.
         HitResult wall = clip(player, start, wanted);
         Vec3 top = wall.getType() == HitResult.Type.MISS ? wanted : start.lerp(wall.getLocation(), 0.75);
         HitResult floor = clip(player, top, top.add(0, -4, 0));
-        smoker.hookah = floor.getType() == HitResult.Type.MISS ? null : floor.getLocation();
-        smoker.hookahYaw = player.getYRot();
+        return floor.getType() == HitResult.Type.MISS ? null : floor.getLocation();
     }
 
     static int buttCount() {
@@ -153,6 +157,8 @@ final class WorldProps {
         High.renderWorld(mc, context, camera, partialTick);
         renderHookah(mc, context, Smoker.LOCAL, camera, partialTick);
         for (Smoker smoker : Smoker.OTHERS.values()) renderHookah(mc, context, smoker, camera, partialTick);
+        renderRadio(mc, context, Radio.LOCAL, camera, partialTick);
+        for (Radio radio : Radio.OTHERS.values()) renderRadio(mc, context, radio, camera, partialTick);
         for (Butt butt : BUTTS) {
             Vec3 pos = butt.last.lerp(butt.pos, partialTick);
             poseStack.pushPose();
@@ -176,6 +182,21 @@ final class WorldProps {
         poseStack.scale(grow, grow, grow);
         poseStack.translate(0f, 0.5f, 0f);
         submit(mc, context, poseStack, CigaretteRenderer.device("shisha", smoker.look.color()), pos.add(0, 0.5, 0));
+        poseStack.popPose();
+    }
+
+    private static void renderRadio(Minecraft mc, LevelRenderContext context, Radio radio, Vec3 camera, float partialTick) {
+        Vec3 pos = radio.pos;
+        if (pos == null) return;
+        PoseStack poseStack = context.poseStack();
+        float grow = Math.min(1f, (radio.age + partialTick) / 6f) * 0.9f, bounce = radio.bounce(partialTick);
+        poseStack.pushPose();
+        poseStack.translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z);
+        poseStack.mulPose(Axis.YP.rotationDegrees(-radio.yaw));
+        // Wippt im Takt mit.
+        poseStack.scale(grow * (1f + 0.03f * bounce), grow * (1f - 0.05f * bounce), grow);
+        poseStack.translate(0f, 0.5f, 0f);
+        submit(mc, context, poseStack, CigaretteRenderer.radio(), pos.add(0, 0.5, 0));
         poseStack.popPose();
     }
 

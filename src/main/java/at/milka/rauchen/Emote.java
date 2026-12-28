@@ -7,7 +7,11 @@ import net.minecraft.util.Mth;
 
 /** Alle Emotes mit ihrer Körperhaltung. */
 public enum Emote {
-    WINKEN(70), DAB(35), JUBELN(80), FACEPALM(70), TANZEN(0), SITZEN(0), SALUTIEREN(60), CHILLEN(0);
+    WINKEN(70), DAB(35), JUBELN(80), FACEPALM(70), TANZEN(0), SITZEN(0), SALUTIEREN(60), CHILLEN(0),
+    /** Hat eine eigene Taste und steht deshalb nicht im Auswahlrad. */
+    PINKELN(170);
+
+    static final int IN_WHEEL = 8;
 
     /** Dauer in Ticks, 0 = läuft bis zur nächsten Bewegung. */
     final int duration;
@@ -60,6 +64,14 @@ public enum Emote {
                 sit(model, w);
                 set(right, w, -0.55f, 0.1f, 0.05f);
                 set(left, w, -0.55f, -0.1f, -0.05f);
+            }
+            case PINKELN -> {
+                // Zum Schluss einmal abschütteln.
+                float shake = t > 150f ? 0.09f * Mth.sin(t * 2.4f) : 0f;
+                set(right, w, -0.72f + shake, -0.62f, 0f);
+                set(left, w, -0.72f + shake, 0.62f, 0f);
+                set(rightLeg, w, 0f, 0.15f, 0.1f);
+                set(leftLeg, w, 0f, -0.15f, -0.1f);
             }
             case SALUTIEREN -> set(right, w, -2.55f, -0.12f, 0f);
             case CHILLEN -> {

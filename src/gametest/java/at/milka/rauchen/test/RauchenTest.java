@@ -93,7 +93,8 @@ public class RauchenTest implements FabricClientGameTest {
         RauchenConfig.color = 0;
         c.waitTicks(5);
         c.runOnClient(mc -> mc.options.fov().set(45));
-        for (int i = 0; i < Emote.values().length; i++) {
+        // Pinkeln hat eine eigene Taste und steht nicht im Auswahlrad.
+        for (int i = 0; i < Emote.PINKELN.ordinal(); i++) {
             in.holdKeyFor(RauchenClient.emoteKey, 1);
             c.waitForScreen(EmoteScreen.class);
             in.pressKey('1' + i);
