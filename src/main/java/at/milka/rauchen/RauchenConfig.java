@@ -32,6 +32,8 @@ public final class RauchenConfig {
     static final List<String> radioFolders = new ArrayList<>();
     static int radioVolume = 70;
     static boolean radioShuffle;
+    /** Die Tastenbelegung stammt noch von Version 5.0 oder älter. */
+    static boolean oldKeys = true;
 
     private RauchenConfig() {}
 
@@ -52,6 +54,7 @@ public final class RauchenConfig {
             trip = High.Trip.valueOf(p.getProperty("trip", trip.name()));
             roll = Boolean.parseBoolean(p.getProperty("selbst_drehen", "true"));
             shareWithoutServer = Boolean.parseBoolean(p.getProperty("ohne_server_teilen", "true"));
+            oldKeys = !p.getProperty("tasten", "").equals("2");
             radioVolume = Math.clamp(Integer.parseInt(p.getProperty("radio_lautstaerke", "70")), 0, 100);
             radioShuffle = Boolean.parseBoolean(p.getProperty("radio_zufall", "false"));
             p.getProperty("radio_ordner", "").lines().filter(line -> !line.isBlank()).forEach(radioFolders::add);
@@ -70,6 +73,7 @@ public final class RauchenConfig {
         p.setProperty("trip", trip.name());
         p.setProperty("selbst_drehen", Boolean.toString(roll));
         p.setProperty("ohne_server_teilen", Boolean.toString(shareWithoutServer));
+        if (!oldKeys) p.setProperty("tasten", "2");
         p.setProperty("radio_ordner", String.join("\n", radioFolders));
         p.setProperty("radio_lautstaerke", Integer.toString(radioVolume));
         p.setProperty("radio_zufall", Boolean.toString(radioShuffle));

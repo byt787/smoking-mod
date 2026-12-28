@@ -84,12 +84,12 @@ public class MultiplayerDemo implements ClientModInitializer {
     private void radio(Minecraft mc, boolean first) {
         mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (first) {
-            if (tick == 40) KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate('I'));
-            if (tick == 230) KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate('H'));
+            if (tick == 40) KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate('Y'));
+            if (tick == 230) KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate('U'));
             // Erster Song in der Liste, später weiter und aus.
             if (tick == 240) click(mc, 140, 47);
             if (tick == 250) mc.gui.setScreen(null);
-            if (tick == 470) KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate('H'));
+            if (tick == 470) KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate('U'));
             if (tick == 480) click(mc, 75, 180);
             if (tick == 600) click(mc, 75, 180);
             if (tick == 840) click(mc, 45, 180);

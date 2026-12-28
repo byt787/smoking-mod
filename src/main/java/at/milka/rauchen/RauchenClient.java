@@ -1,6 +1,7 @@
 package at.milka.rauchen;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -33,7 +34,7 @@ public final class RauchenClient implements ClientModInitializer {
 
     public static final Logger LOGGER = LoggerFactory.getLogger(ID);
 
-    // Tastencodes: R, N, K, J, H und I sind in Minecraft selbst nicht belegt.
+    // Tastencodes: Weder Minecraft selbst noch Simple Voice Chat (M, N, H, V) benutzt R, B, K, J, U oder Y.
     public static KeyMapping key, boxKey, emoteKey, shareKey, radioKey, peeKey;
 
     @Override
@@ -41,12 +42,13 @@ public final class RauchenClient implements ClientModInitializer {
         RauchenConfig.load();
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ID, ID));
         key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.rauchen", 'R', category));
-        boxKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.schachtel", 'N', category));
+        boxKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.schachtel", 'B', category));
         emoteKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.emotes", 'K', category));
         shareKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.teilen", 'J', category));
-        radioKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.radio", 'H', category));
-        peeKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.pinkeln", 'I', category));
+        radioKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.radio", 'U', category));
+        peeKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.pinkeln", 'Y', category));
         RadioLibrary.rescan();
+        ClientLifecycleEvents.CLIENT_STARTED.register(RauchenClient::moveOldKeys);
         ClientTickEvents.END_CLIENT_TICK.register(RauchenClient::tick);
         ClientPlayNetworking.registerGlobalReceiver(SmokeSignal.TYPE, (signal, context) -> Smoker.receive(signal));
         ClientPlayNetworking.registerGlobalReceiver(RadioSignal.TYPE, (signal, context) -> Radio.receive(signal));
@@ -57,6 +59,22 @@ public final class RauchenClient implements ClientModInitializer {
                 helper.register(new CigaretteLayer(avatar, context.getItemModelResolver()));
             }
         });
+    }
+
+    /** Bis 5.0 lagen drei Tasten auf N, H und I. Wer sie nie geändert hat, bekommt einmalig die neuen. */
+    private static void moveOldKeys(Minecraft mc) {
+        if (!RauchenConfig.oldKeys) return;
+        move(boxKey, 'N');
+        move(radioKey, 'H');
+        move(peeKey, 'I');
+        KeyMapping.resetMapping();
+        mc.options.save();
+        RauchenConfig.oldKeys = false;
+        RauchenConfig.save();
+    }
+
+    private static void move(KeyMapping mapping, int old) {
+        if (KeyMappingHelper.getBoundKeyOf(mapping).getValue() == old) mapping.setKey(mapping.getDefaultKey());
     }
 
     private static void tick(Minecraft mc) {

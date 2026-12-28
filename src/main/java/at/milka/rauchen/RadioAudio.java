@@ -18,6 +18,10 @@ import javazoom.jl.decoder.Header;
 import javazoom.jl.decoder.JavaLayerException;
 import javazoom.jl.decoder.SampleBuffer;
 import net.minecraft.client.sounds.JOrbisAudioStream;
+import org.jflac.ChannelData;
+import org.jflac.FLACDecoder;
+import org.jflac.frame.Frame;
+import org.jflac.metadata.StreamInfo;
 
 /**
  * Der Ton des Radios: Mono mit 32 kHz, gepackt als IMA-ADPCM (4 Bit pro Wert). Damit braucht Musik nur 16 KB pro
@@ -41,7 +45,7 @@ final class RadioAudio {
 
     static boolean isSupported(Path file) {
         String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-        return name.endsWith(".mp3") || name.endsWith(".ogg") || name.endsWith(".wav");
+        return name.endsWith(".mp3") || name.endsWith(".ogg") || name.endsWith(".flac") || name.endsWith(".wav");
     }
 
     /** Ein Song in gepackten Blöcken, der noch wachsen kann, während er schon läuft. */
@@ -87,6 +91,7 @@ final class RadioAudio {
         try (InputStream in = new BufferedInputStream(Files.newInputStream(file), 1 << 16)) {
             if (name.endsWith(".mp3")) mp3(in, out);
             else if (name.endsWith(".ogg")) ogg(in, out);
+            else if (name.endsWith(".flac")) flac(in, out);
             else wav(in, out);
         }
     }
@@ -129,6 +134,25 @@ final class RadioAudio {
                         sum[0] = count[0] = 0;
                     }
                 });
+            }
+        }
+    }
+
+    private static void flac(InputStream in, Packer out) throws IOException {
+        FLACDecoder decoder = new FLACDecoder(in);
+        StreamInfo info = decoder.readStreamInfo();
+        decoder.readMetadata(info);
+        int channels = info.getChannels();
+        // Bringt 8, 16 oder 24 Bit auf den Bereich von 16 Bit.
+        float scale = (float) Math.pow(2, 16 - info.getBitsPerSample()) / channels;
+        out.rate(info.getSampleRate());
+        Frame frame;
+        while (!out.full() && (frame = decoder.readNextFrame()) != null) {
+            ChannelData[] data = decoder.getChannelData();
+            for (int i = 0; i < frame.header.blockSize; i++) {
+                float sum = 0f;
+                for (int c = 0; c < channels; c++) sum += data[c].getOutput()[i];
+                out.add(sum * scale);
             }
         }
     }

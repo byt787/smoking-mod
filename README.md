@@ -12,7 +12,7 @@ Smoke in Minecraft with your own visible hand, a lighter, smoke tricks and emote
 | [Fabric Loader](https://fabricmc.net/use/installer/) | 0.19.3 or newer |
 | [Fabric API](https://modrinth.com/mod/fabric-api) | the build for 26.2 |
 
-Download [`rauchen-5.0.0.jar`](https://github.com/byt787/smoking-mod/raw/main/download/rauchen-5.0.0.jar) (or [build it yourself](#building)), put it in `.minecraft/mods` together with Fabric API, and start the Fabric profile. Remove the jar of an older version first.
+Download [`rauchen-5.1.0.jar`](https://github.com/byt787/smoking-mod/raw/main/download/rauchen-5.1.0.jar) (or [build it yourself](#building)), put it in `.minecraft/mods` together with Fabric API, and start the Fabric profile. Remove the jar of an older version first.
 
 Everyone who wants to see each other needs the same version of the mod. Older jars are in [`download`](download).
 
@@ -24,12 +24,12 @@ Everyone who wants to see each other needs the same version of the mod. Older ja
 | **Hold R** | Take a drag, release to exhale |
 | **Sneak + R** | Flick away or put away |
 | **J** | Pass your joint, offer a light, accept an offer, or join a hookah |
-| **N** | Open the smoke box to pick a type, color, pattern, flavor, trick and trip |
-| **H** | Open the radio |
-| **I** | Pee, press again to stop |
+| **B** | Open the smoke box to pick a type, color, pattern, flavor, trick and trip |
+| **U** | Open the radio |
+| **Y** (labeled Z on German keyboards) | Pee, press again to stop |
 | **K** | Open the emotes, then click one or press 1 to 8 |
 
-You can rebind every key in the controls menu.
+You can rebind every key in the controls menu. The defaults avoid the keys of Minecraft and Simple Voice Chat.
 
 **Smoke tricks:** hold R for about two seconds. When you hear a click and see "Release now", you have half a second to let go. The smoke box lets you choose between rings, twin rings, a ring through a ring, and dragon smoke from your nose.
 
@@ -69,7 +69,7 @@ Look at a player who has the mod too, from up to five blocks away, and press **J
 
 ![Peeing, the radio menu and the radio in the world](docs/radio.png)
 
-Press **H** and click "+ Music folder", or drop a folder on the window. Every folder with songs in it becomes an album. MP3, OGG (Vorbis) and WAV work. Click a song and the radio appears next to you.
+Press **U** and click "+ Music folder", or drop a folder on the window. Every folder with songs in it becomes an album. MP3, FLAC, OGG (Vorbis) and WAV work. Click a song and the radio appears next to you.
 
 The others **don't need the files**, the music itself is sent to them:
 
@@ -108,6 +108,6 @@ You need Java 25.
 
 ## License
 
-MP3 playback uses [JLayer](https://central.sonatype.com/artifact/javazoom/jlayer) (LGPL), which is included in the jar as a separate library.
+MP3 playback uses [JLayer](https://central.sonatype.com/artifact/javazoom/jlayer) (LGPL), FLAC uses [jFLAC](https://central.sonatype.com/artifact/org.jflac/jflac-codec). Both are included in the jar as separate libraries.
 
 [MIT](LICENSE)
