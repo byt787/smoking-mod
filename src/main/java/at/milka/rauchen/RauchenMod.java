@@ -56,11 +56,14 @@ public final class RauchenMod implements ModInitializer {
         // Den Absender bestimmt immer der Server, damit niemand für andere sprechen kann.
         SmokeSignal signal = received.from(player.getUUID());
         switch (signal.kind()) {
-            case START -> session.smoking = signal.withValue(SmokeSignal.ALREADY_LIT);
-            case END -> session.smoking = null;
+            case START -> session.smoking = signal.value() == SmokeSignal.ROLLING || signal.value() >= SmokeSignal.LIT && signal.value() <= SmokeState.STAGES ? signal : signal.withValue(SmokeSignal.LIT);
+            case LOOK -> {
+                if (session.smoking != null) session.smoking = signal.as(SmokeSignal.Kind.START, session.smoking.value());
+            }
+            case END, HANDED -> session.smoking = null;
             case EMOTE -> session.emote = signal;
             case EMOTE_END -> session.emote = null;
-            case DRAG, RELEASE -> {}
+            case DRAG, RELEASE, OFFER, OFFER_FIRE, ACCEPT -> {}
         }
         for (ServerPlayer watcher : PlayerLookup.tracking(player)) {
             if (watcher != player) send(watcher, signal);

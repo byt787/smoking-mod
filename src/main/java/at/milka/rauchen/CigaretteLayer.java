@@ -45,8 +45,22 @@ public final class CigaretteLayer extends RenderLayer<AvatarRenderState, PlayerM
         float mouth = smoker.state.anim(SmokeState.Anim.MOUTH, partialTick);
         float flick = smoker.state.anim(SmokeState.Anim.FLICK, partialTick);
         float tap = smoker.state.anim(SmokeState.Anim.TAP, partialTick);
+        if (smoker.state.isRolling()) {
+            for (ModelPart arm : new ModelPart[] {model.rightArm, model.leftArm}) {
+                float inward = arm == model.rightArm ? -1f : 1f;
+                arm.xRot = Mth.lerp(raise, arm.xRot, -1.05f - 0.25f * mouth);
+                arm.yRot = Mth.lerp(raise, arm.yRot, 0.5f * inward);
+                arm.zRot = Mth.lerp(raise, arm.zRot, 0f);
+            }
+            model.head.xRot = Mth.lerp(raise, model.head.xRot, 0.45f);
+            return;
+        }
+        float reach = smoker.state.anim(SmokeState.Anim.REACH, partialTick);
+        if (smoker.state.type() == SmokeType.KAUGUMMI && smoker.state.phase() == SmokeState.Phase.SMOKING) raise *= 1f - mouth;
         float x = Mth.lerp(mouth, -0.75f, -1.85f + model.head.xRot * 0.7f) - 0.6f * Math.max(flick, 0f) + 0.15f * tap;
+        x = Mth.lerp(reach, x, -1.45f);
         float y = Mth.lerp(mouth, 0.1f, 0.3f) * side + model.head.yRot * mouth;
+        y = Mth.lerp(reach, y, 0.25f * side);
         part.xRot = Mth.lerp(raise, part.xRot, x);
         part.yRot = Mth.lerp(raise, part.yRot, y);
         part.zRot = Mth.lerp(raise, part.zRot, 0f);
@@ -63,6 +77,16 @@ public final class CigaretteLayer extends RenderLayer<AvatarRenderState, PlayerM
         HumanoidArm arm = state.mainArm.getOpposite();
         float side = arm == HumanoidArm.LEFT ? 1f : -1f;
 
+        if (smoke.isRolling()) {
+            poseStack.pushPose();
+            getParentModel().root().translateAndRotate(poseStack);
+            poseStack.translate(0f, 0.42f - 0.2f * smoke.anim(SmokeState.Anim.MOUTH, partialTick), -0.55f);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(180f));
+            poseStack.mulPose(Axis.YP.rotationDegrees(90f));
+            submitItem(poseStack, collector, light, state, player, CigaretteRenderer.rollingPaper(smoke), 0.45f);
+            poseStack.popPose();
+            return;
+        }
         if (smoke.hasLighter() && raise > 0.3f) {
             poseStack.pushPose();
             toHand(poseStack, state, arm, side);

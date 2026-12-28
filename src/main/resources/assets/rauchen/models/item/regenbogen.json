@@ -1,0 +1,43 @@
+{
+ "textures": {
+  "t": "rauchen:item/regenbogen",
+  "particle": "rauchen:item/regenbogen"
+ },
+ "gui_light": "front",
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    8
+   ],
+   "to": [
+    16,
+    8,
+    8
+   ],
+   "light_emission": 15,
+   "shade": false,
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#t"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#t"
+    }
+   }
+  }
+ ]
+}

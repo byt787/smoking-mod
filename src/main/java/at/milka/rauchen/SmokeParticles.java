@@ -59,6 +59,18 @@ final class SmokeParticles {
         add(new Bit(level, pos, new Vec3(0, 0.01, 0), 0.05f, 30, -0.01f, true, sprite("glitzer")), rgb);
     }
 
+    /** Kleines Aroma-Bildchen aus der Vape. */
+    static void aroma(ClientLevel level, Vec3 pos, Vec3 speed, Look.Flavor flavor) {
+        add(new Bit(level, pos, speed, 0.05f + level.getRandom().nextFloat() * 0.03f, 25 + level.getRandom().nextInt(20), 0.03f, false, sprite("aroma_" + flavor.ordinal())), 0xFFFFFF);
+    }
+
+    /** Krümel, Spritzer und Kaugummifetzen. */
+    static void crumb(ClientLevel level, Vec3 pos, double spread, int rgb) {
+        var random = level.getRandom();
+        Vec3 speed = new Vec3(random.nextGaussian(), Math.abs(random.nextGaussian()), random.nextGaussian()).scale(spread);
+        add(new Bit(level, pos, speed, 0.015f + random.nextFloat() * 0.015f, 14 + random.nextInt(14), 0.7f, false, sprite("kruemel")), rgb);
+    }
+
     private abstract static class Base extends SingleQuadParticle {
         Base(ClientLevel level, Vec3 pos, Vec3 speed, TextureAtlasSprite sprite) {
             super(level, pos.x, pos.y, pos.z, sprite);

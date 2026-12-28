@@ -14,6 +14,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 
 public class RauchenTest implements FabricClientGameTest {
     private static void check(boolean ok, String what) {
@@ -106,6 +108,112 @@ public class RauchenTest implements FabricClientGameTest {
         c.runOnClient(mc -> mc.options.fov().set(70));
     }
 
+    private static void click(ClientGameTestContext c, TestInput in, int x, int y) {
+        c.runOnClient(mc -> {
+            var screen = mc.gui.screen();
+            screen.mouseClicked(new MouseButtonEvent((screen.width - 226) / 2.0 + x, (screen.height - 222) / 2.0 + y, new MouseButtonInfo(0, 0)), false);
+        });
+        c.waitTicks(1);
+    }
+
+    private static void putAway(ClientGameTestContext c, TestInput in) {
+        in.holdKey(o -> o.keyShift);
+        c.waitTicks(2);
+        in.holdKeyFor(RauchenClient.key, 1);
+        c.waitTicks(22);
+        in.releaseKey(o -> o.keyShift);
+        check(!RauchenClient.STATE.isActive(), "weggelegt");
+    }
+
+    /** Neues aus Version 4: Menü mit Mustern, Joint drehen, Tricks und Trips. */
+    private static void neu(ClientGameTestContext c, TestInput in) {
+        in.holdKeyFor(RauchenClient.boxKey, 1);
+        c.waitForScreen(SmokeBoxScreen.class);
+        click(c, in, 160, 20);
+        c.takeScreenshot("n_menue_snacks");
+        click(c, in, 60, 20);
+        click(c, in, 18 + 3 * 42, 60);
+        check(RauchenConfig.type == SmokeType.VAPE, "Vape gewaehlt");
+        click(c, in, 60, 180);
+        click(c, in, 160, 180);
+        c.takeScreenshot("n_menue_vape");
+        in.pressKey(RauchenClient.boxKey);
+        c.waitTicks(2);
+        in.holdKeyFor(RauchenClient.key, 1);
+        c.waitTicks(20);
+        in.holdKeyFor(RauchenClient.key, 25);
+        c.waitTicks(12);
+        c.takeScreenshot("n_vape_erdbeere");
+        putAway(c, in);
+
+        for (int trick = 1; trick < 4; trick++) {
+            in.holdKeyFor(RauchenClient.boxKey, 1);
+            c.waitForScreen(SmokeBoxScreen.class);
+            click(c, in, 113, 200);
+            click(c, in, 60, 180);
+            in.pressKey(RauchenClient.boxKey);
+            c.waitTicks(2);
+            in.holdKeyFor(RauchenClient.key, 1);
+            c.waitTicks(20);
+            in.holdKeyFor(RauchenClient.key, 41);
+            c.waitTicks(24);
+            c.takeScreenshot("n_trick_" + trick);
+            c.waitTicks(10);
+            putAway(c, in);
+        }
+
+        RauchenConfig.type = SmokeType.JOINT;
+        RauchenConfig.roll = true;
+        String trips = System.getenv("RAUCHEN_NEU");
+        for (int trip = 1; trip < 5; trip++) {
+            if (trip > 1 && trip < 3 && trips.equals("kurz")) {
+                in.holdKeyFor(RauchenClient.boxKey, 1);
+                c.waitForScreen(SmokeBoxScreen.class);
+                click(c, in, 160, 180);
+                in.pressKey(RauchenClient.boxKey);
+                c.waitTicks(2);
+                continue;
+            }
+            in.holdKeyFor(RauchenClient.boxKey, 1);
+            c.waitForScreen(SmokeBoxScreen.class);
+            click(c, in, 160, 180);
+            if (trip == 1) c.takeScreenshot("n_menue_joint");
+            in.pressKey(RauchenClient.boxKey);
+            c.waitTicks(2);
+            if (trip == 1) c.runOnClient(mc -> RauchenConfig.roll = true);
+            in.holdKeyFor(RauchenClient.key, 1);
+            for (int step = 0; step < 3; step++) {
+                c.waitTicks(16);
+                check(RauchenClient.STATE.phase() == SmokeState.Phase.ROLLING && RauchenClient.STATE.rollStep() == step, "Drehen Schritt " + step);
+                if (trip == 1) c.takeScreenshot("n_drehen_" + step);
+                if (trip == 2 && step == 1) {
+                    camera(c, CameraType.THIRD_PERSON_FRONT);
+                    c.waitTicks(3);
+                    c.takeScreenshot("n_drehen_f5");
+                    camera(c, CameraType.FIRST_PERSON);
+                }
+                in.holdKeyFor(RauchenClient.key, 1);
+            }
+            c.waitTicks(12);
+            if (trip == 1) c.takeScreenshot("n_drehen_3");
+            c.waitTicks(52);
+            check(RauchenClient.STATE.phase() == SmokeState.Phase.SMOKING, "Joint gedreht und angezuendet");
+            for (int i = 0; i < 4; i++) {
+                in.holdKeyFor(RauchenClient.key, 58);
+                c.waitTicks(20);
+            }
+            in.lookAt(60f, trip == 4 ? 18f : -8f);
+            c.waitTicks(80);
+            c.takeScreenshot("n_trip_" + trip);
+            in.moveCursor(60, 0);
+            c.waitTicks(2);
+            c.takeScreenshot("n_trip_" + trip + "_bewegt");
+            in.lookAt(0f, 5f);
+            putAway(c, in);
+            c.runOnClient(mc -> High.reset());
+        }
+    }
+
     /** Bilderfolge für ein Vorschau-GIF: anzünden, ziehen, ausatmen, wegschnippen. */
     private static void film(ClientGameTestContext c, TestInput in) {
         for (int tick = 0; tick < 240; tick++) {
@@ -133,7 +241,14 @@ public class RauchenTest implements FabricClientGameTest {
             in.lookAt(0f, 5f);
             c.waitTicks(20);
 
-            c.runOnClient(mc -> RauchenConfig.color = RauchenConfig.NATURAL);
+            c.runOnClient(mc -> {
+                RauchenConfig.color = RauchenConfig.NATURAL;
+                RauchenConfig.roll = false;
+            });
+            if (System.getenv("RAUCHEN_NEU") != null) {
+                neu(c, in);
+                return;
+            }
             if (System.getenv("RAUCHEN_FILM") != null) {
                 film(c, in);
                 return;

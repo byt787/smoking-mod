@@ -27,7 +27,7 @@ public final class HiddenSync {
             info.modelCustomisation() | SkinChannel.BIT, info.mainHand(), info.textFilteringEnabled(), info.allowsListing(), info.particleStatus());
     }
 
-    static void send(Minecraft mc, LocalPlayer player, int smoke, boolean dragging, boolean ring, int emote) {
+    static void send(Minecraft mc, LocalPlayer player, int smoke, int look, boolean dragging, boolean ring, int emote) {
         Set<UUID> now = new HashSet<>();
         for (AbstractClientPlayer other : mc.level.players()) if (other != player) now.add(other.getUUID());
         if (now.isEmpty()) {
@@ -38,7 +38,11 @@ public final class HiddenSync {
         }
         if (!nearby.containsAll(now)) sender.refresh();
         nearby = now;
-        set(mc, sender.tick(smoke, dragging, ring, emote));
+        set(mc, sender.tick(smoke, look, dragging, ring, emote));
+    }
+
+    static void event(int code) {
+        sender.event(code);
     }
 
     /** Sendet nichts mehr und lässt die Skin-Einstellungen so zurück, wie sie waren. */
@@ -83,42 +87,50 @@ public final class HiddenSync {
     private static final class Remote implements SkinChannel.Listener {
         private final UUID player;
         private SmokeType type = SmokeType.ZIGARETTE;
-        private int color;
+        private Look look = Look.PLAIN;
 
         Remote(UUID player) {
             this.player = player;
         }
 
         private void receive(SmokeSignal.Kind kind, int value) {
-            Smoker.receive(SmokeSignal.of(player, kind, type, color, value));
+            Smoker.receive(SmokeSignal.of(player, kind, type, look, value));
+        }
+
+        /** Für alles, was nur zählt, wenn man den Mitspieler schon beim Rauchen gesehen hat. */
+        private void receiveKnown(SmokeSignal.Kind kind, int value) {
+            if (Smoker.OTHERS.containsKey(player)) receive(kind, value);
         }
 
         @Override
-        public void smoke(int code, boolean alreadyLit) {
-            int typeId = code / SmokeType.COLOR_COUNT;
+        public void smoke(int typeId) {
             if (typeId >= SmokeType.values().length) return;
             Smoker known = Smoker.OTHERS.get(player);
-            SmokeType next = SmokeType.values()[typeId];
-            int nextColor = code % SmokeType.COLOR_COUNT;
-            boolean repeated = known != null && known.state.isSmoking() && type == next && color == nextColor;
-            type = next;
-            color = nextColor;
-            if (!repeated) receive(SmokeSignal.Kind.START, alreadyLit ? SmokeSignal.ALREADY_LIT : 0);
+            boolean repeated = known != null && known.state.isSmoking() && !known.state.isRolling() && type.ordinal() == typeId;
+            type = SmokeType.values()[typeId];
+            receive(repeated ? SmokeSignal.Kind.LOOK : SmokeSignal.Kind.START, 0);
+        }
+
+        @Override
+        public void look(int code) {
+            if (code >= Look.CODES * SmokeType.COLOR_COUNT) return;
+            look = Look.of(code % SmokeType.COLOR_COUNT, code / SmokeType.COLOR_COUNT);
+            receiveKnown(SmokeSignal.Kind.LOOK, 0);
         }
 
         @Override
         public void end() {
-            if (Smoker.OTHERS.containsKey(player)) receive(SmokeSignal.Kind.END, 0);
+            receiveKnown(SmokeSignal.Kind.END, 0);
         }
 
         @Override
         public void drag() {
-            if (Smoker.OTHERS.containsKey(player)) receive(SmokeSignal.Kind.DRAG, 0);
+            receiveKnown(SmokeSignal.Kind.DRAG, 0);
         }
 
         @Override
         public void release(boolean ring) {
-            if (Smoker.OTHERS.containsKey(player)) receive(SmokeSignal.Kind.RELEASE, ring ? SmokeSignal.RING : 0);
+            receiveKnown(SmokeSignal.Kind.RELEASE, ring ? SmokeSignal.RING : 0);
         }
 
         @Override
@@ -131,7 +143,28 @@ public final class HiddenSync {
 
         @Override
         public void emoteEnd() {
-            if (Smoker.OTHERS.containsKey(player)) receive(SmokeSignal.Kind.EMOTE_END, 0);
+            Smoker known = Smoker.OTHERS.get(player);
+            if (known == null) return;
+            receive(known.state.isRolling() ? SmokeSignal.Kind.END : SmokeSignal.Kind.EMOTE_END, 0);
+        }
+
+        @Override
+        public void event(int code) {
+            Smoker known = Smoker.OTHERS.get(player);
+            switch (code) {
+                case SkinChannel.ROLLING -> {
+                    if (known != null && known.state.isSmoking()) return;
+                    type = SmokeType.JOINT;
+                    receive(SmokeSignal.Kind.START, SmokeSignal.ROLLING);
+                }
+                case SkinChannel.OFFER -> receiveKnown(SmokeSignal.Kind.OFFER, 0);
+                case SkinChannel.OFFER_FIRE -> {
+                    if (known == null || !known.state.isOfferingFire()) receive(SmokeSignal.Kind.OFFER_FIRE, 0);
+                }
+                case SkinChannel.ACCEPT -> receive(SmokeSignal.Kind.ACCEPT, 0);
+                case SkinChannel.HANDED -> receiveKnown(SmokeSignal.Kind.HANDED, 0);
+                default -> {}
+            }
         }
     }
 }

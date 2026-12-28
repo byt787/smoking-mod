@@ -18,8 +18,16 @@ public final class SmokeState {
     // Zeitplan beim Wegschnippen
     static final int WIND_UP = 6, RELEASE = 9, FLICK_END = 18;
 
-    public enum Phase { OFF, LIGHTING, SMOKING, FLICK, PUT_AWAY }
-    public enum Event { NONE, START, FLAME, LIT, READY, RING_READY, EXHALE, ASH, FLICK, THROW, PUT_AWAY, BURNED_OUT }
+    /** Joint drehen: Papier, Gras, rollen, anlecken. */
+    static final int ROLL_STEPS = 4;
+    private static final int ROLL_MIN = 10, LICK = 24;
+    /** Feuer geben, ab dem Moment, in dem der andere annimmt. */
+    private static final int FIRE_ON = 12, FIRE_OFF = 36, FIRE_DOWN = 40, FIRE_END = 50;
+    /** So lange bleibt der Arm mit einem Angebot ausgestreckt. Ohne Mod auf dem Server braucht die Antwort länger. */
+    static final int OFFER_TICKS = 200, SLOW_OFFER_TICKS = 360;
+
+    public enum Phase { OFF, ROLLING, LIGHTING, SMOKING, FLICK, PUT_AWAY, FIRE }
+    public enum Event { NONE, START, ROLL_STEP, FLAME, LIT, READY, RING_READY, EXHALE, ASH, FLICK, THROW, PUT_AWAY, BURNED_OUT }
 
     /** Werte zwischen 0 und 1, die der Renderer zwischen zwei Ticks weich überblendet. */
     public enum Anim {
@@ -27,7 +35,8 @@ public final class SmokeState {
         /** Hand von der Ruhehaltung zum Mund. */ MOUTH,
         /** Hand hält das Feuerzeug vor die Zigarette. */ LIGHTER,
         /** Ausholen (negativ) und Schnippen (positiv). */ FLICK,
-        /** Asche abklopfen. */ TAP
+        /** Asche abklopfen. */ TAP,
+        /** Arm zu einem Mitspieler ausgestreckt. */ REACH
     }
 
     private final float[] now = new float[Anim.values().length];
@@ -45,6 +54,15 @@ public final class SmokeState {
     private float flickFrom, flickRaise;
     /** Nach dem Anzünden oder einem vollen Zug muss die Taste erst losgelassen werden. */
     private boolean waitForRelease;
+    /** Ob ein Joint erst gedreht wird. */
+    boolean rollFirst;
+    private int rollStep;
+    private int offerLeft;
+    /** Jemand anderes gibt Feuer, das eigene Feuerzeug bleibt weg. */
+    private boolean friendsLighter;
+    private boolean fireAccepted;
+    /** Weitergegeben oder abgebrochen, die Hand ist leer. */
+    private boolean gone;
 
     /** @param handFree ob die Hand die Zigarette dauerhaft halten kann, sonst bleibt sie im Mund */
     public Event tick(boolean keyDown, boolean sneaking, boolean handFree, SmokeType selected) {
@@ -53,17 +71,19 @@ public final class SmokeState {
         if (!keyDown) waitForRelease = false;
         boolean pressed = keyDown && !waitForRelease;
         time++;
+        if (offerLeft > 0 && (--offerLeft == 0 || drag > 0)) offerLeft = 0;
+        set(Anim.REACH, approach(get(Anim.REACH), offerLeft > 0 || phase == Phase.FIRE && time < FIRE_DOWN ? 1f : 0f, 0.2f));
 
         return switch (phase) {
             case OFF -> {
                 if (!pressed || sneaking) yield Event.NONE;
+                begin(selected);
+                if (type == SmokeType.JOINT && rollFirst) roll();
                 waitForRelease = true;
-                remaining = 1f;
-                drag = tap = 0;
-                type = selected;
-                enter(type.needsLighter ? Phase.LIGHTING : Phase.SMOKING);
                 yield Event.START;
             }
+            case ROLLING -> tickRolling(keyDown, pressed, sneaking);
+            case FIRE -> tickFire(pressed);
             case LIGHTING -> tickLighting(keyDown);
             case SMOKING -> tickSmoking(keyDown, pressed, sneaking, handFree);
             case FLICK -> {
@@ -82,6 +102,104 @@ public final class SmokeState {
         };
     }
 
+    private Event tickRolling(boolean keyDown, boolean pressed, boolean sneaking) {
+        set(Anim.RAISE, approach(get(Anim.RAISE), 1f, 0.3f));
+        if (pressed && sneaking) {
+            waitForRelease = true;
+            finish();
+            return Event.PUT_AWAY;
+        }
+        if (rollStep == ROLL_STEPS - 1) {
+            set(Anim.MOUTH, ramp(2, 10) * (1f - 0.5f * ramp(16, LICK)));
+            if (time < LICK) return Event.NONE;
+            // Der fertige Joint steckt gleich im Mund, es fehlt nur noch Feuer.
+            enter(Phase.LIGHTING);
+            time = IN_MOUTH;
+            waitForRelease = keyDown;
+            setBoth(Anim.RAISE, 1f);
+            setBoth(Anim.MOUTH, 1f);
+            return Event.NONE;
+        }
+        // Tippen geht Schritt für Schritt, gedrückt halten läuft von selbst durch.
+        if (!(pressed && time >= ROLL_MIN || keyDown && time >= 26)) return Event.NONE;
+        waitForRelease = true;
+        rollStep++;
+        time = 0;
+        return Event.ROLL_STEP;
+    }
+
+    private Event tickFire(boolean pressed) {
+        set(Anim.RAISE, fireAccepted ? 1f - ramp(FIRE_DOWN, FIRE_END) : approach(get(Anim.RAISE), offerLeft > 0 ? 1f : 0f, 0.25f));
+        if (!fireAccepted) {
+            time = 0;
+            if (pressed) {
+                offerLeft = 0;
+                waitForRelease = true;
+            }
+            if (offerLeft == 0 && get(Anim.RAISE) < 0.02f) reset();
+            return Event.NONE;
+        }
+        if (time >= FIRE_END) reset();
+        return time == FIRE_ON ? Event.FLAME : Event.NONE;
+    }
+
+    /** Fängt an, ohne dass eine Taste gedrückt wurde. */
+    void begin(SmokeType selected) {
+        reset();
+        remaining = 1f;
+        type = selected;
+        enter(type.needsLighter ? Phase.LIGHTING : Phase.SMOKING);
+    }
+
+    void roll() {
+        begin(SmokeType.JOINT);
+        enter(Phase.ROLLING);
+    }
+
+    /** Bei Mitspielern geht das Drehen in festen Schritten weiter und wartet dann auf das Anzünden. */
+    void rollAutomatically() {
+        if (phase == Phase.ROLLING && time >= 30 && rollStep < ROLL_STEPS - 2) {
+            rollStep++;
+            time = 0;
+        }
+    }
+
+    /** Lässt sich von einem Mitspieler Feuer geben. */
+    void beginWithFriendsLighter(SmokeType selected) {
+        begin(selected);
+        friendsLighter = true;
+    }
+
+    /** Streckt den Arm aus und bietet an, was man gerade in der Hand hat. */
+    void offer(int ticks) {
+        offerLeft = ticks;
+    }
+
+    void offerFire(int ticks) {
+        reset();
+        enter(Phase.FIRE);
+        setBoth(Anim.LIGHTER, 1f);
+        offerLeft = ticks;
+    }
+
+    boolean isOffering() { return offerLeft > 0; }
+    boolean isOfferingFire() { return phase == Phase.FIRE && !fireAccepted && offerLeft > 0; }
+
+    void acceptFire() {
+        fireAccepted = true;
+        offerLeft = 0;
+        time = 0;
+    }
+
+    /** Der andere hat genommen, was angeboten wurde. */
+    void handOver() {
+        if (!isSmoking()) return;
+        finish();
+        enter(Phase.PUT_AWAY);
+        gone = true;
+        offerLeft = 0;
+    }
+
     private Event tickLighting(boolean keyDown) {
         if (time <= IN_MOUTH) {
             set(Anim.RAISE, ramp(0, 7));
@@ -90,8 +208,8 @@ public final class SmokeState {
             set(Anim.RAISE, 1f - ramp(IN_MOUTH, LIGHTER_UP));
         } else {
             // Unten im Verborgenen wird aus der leeren Hand die Hand mit Feuerzeug.
-            if (time == LIGHTER_UP + 1) setBoth(Anim.LIGHTER, 1f);
-            set(Anim.RAISE, ramp(LIGHTER_UP, FLAME_ON - 2) * (1f - ramp(LIGHTER_DOWN, SMOKE)));
+            if (time == LIGHTER_UP + 1 && !friendsLighter) setBoth(Anim.LIGHTER, 1f);
+            set(Anim.RAISE, friendsLighter ? 0f : ramp(LIGHTER_UP, FLAME_ON - 2) * (1f - ramp(LIGHTER_DOWN, SMOKE)));
         }
         if (time >= SMOKE) {
             setBoth(Anim.LIGHTER, 0f);
@@ -152,22 +270,25 @@ public final class SmokeState {
 
     /** Beendet das Rauchen: wegschnippen oder einstecken, je nach Sorte. */
     public void finish() {
-        if (phase == Phase.OFF || phase == Phase.FLICK || phase == Phase.PUT_AWAY) return;
+        if (phase == Phase.OFF || phase == Phase.FLICK || phase == Phase.PUT_AWAY || phase == Phase.FIRE) return;
+        gone = phase == Phase.ROLLING;
+        boolean flick = type.disposable && !gone;
+        offerLeft = 0;
         flickFrom = get(Anim.MOUTH);
         flickRaise = phase == Phase.LIGHTING ? 0f : get(Anim.RAISE);
         setBoth(Anim.LIGHTER, 0f);
         setBoth(Anim.TAP, 0f);
         drag = tap = 0;
-        enter(type.disposable ? Phase.FLICK : Phase.PUT_AWAY);
+        enter(flick ? Phase.FLICK : Phase.PUT_AWAY);
     }
 
     /** Steigt mitten im Rauchen ein, ohne Anzünden. Für Mitspieler, die schon rauchen. */
-    void resume(SmokeType selected) {
-        reset();
-        type = selected;
-        remaining = 1f;
+    void resume(SmokeType selected, int stage) {
+        begin(selected);
+        remaining = 1f - stage / (float) STAGES;
         enter(Phase.SMOKING);
-        time = 1;
+        // Ohne Feuerzeug bleibt die Zeit bei 0, dann wird im nächsten Tick noch die Shisha aufgestellt.
+        time = selected.needsLighter ? 1 : 0;
     }
 
     /** Übernimmt vom Mitspieler, ob es Rauchringe werden. */
@@ -178,7 +299,8 @@ public final class SmokeState {
 
     public void reset() {
         enter(Phase.OFF);
-        drag = exhale = tap = 0;
+        drag = exhale = tap = rollStep = offerLeft = 0;
+        friendsLighter = fireAccepted = gone = ring = false;
         java.util.Arrays.fill(now, 0f);
         java.util.Arrays.fill(last, 0f);
     }
@@ -210,17 +332,22 @@ public final class SmokeState {
 
     public Phase phase() { return phase; }
     /** Raucht noch und ist nicht schon beim Wegwerfen oder Einstecken. */
-    boolean isSmoking() { return phase == Phase.LIGHTING || phase == Phase.SMOKING; }
+    boolean isSmoking() { return phase == Phase.ROLLING || isBurning(); }
+    boolean isRolling() { return phase == Phase.ROLLING; }
+    boolean isFriendsLighter() { return friendsLighter; }
+    public int rollStep() { return rollStep; }
+    int blowTicks() { return exhale; }
+    private boolean isBurning() { return phase == Phase.LIGHTING || phase == Phase.SMOKING; }
     boolean isRing() { return ring; }
     public boolean isActive() { return phase != Phase.OFF; }
     /** Es glimmt und qualmt. */
     public boolean isLit() { return phase == Phase.SMOKING || phase == Phase.LIGHTING && time >= EMBER; }
-    public boolean isFlameOn() { return phase == Phase.LIGHTING && time >= FLAME_ON && time < FLAME_OFF; }
+    public boolean isFlameOn() { return phase == Phase.FIRE ? fireAccepted && time >= FIRE_ON && time < FIRE_OFF : !friendsLighter && phase == Phase.LIGHTING && time >= FLAME_ON && time < FLAME_OFF; }
     public boolean hasLighter() { return get(Anim.LIGHTER) > 0f; }
     /** Zigarette steckt im Mund, die Hand hält sie gerade nicht. */
     public boolean isLoose() { return phase == Phase.LIGHTING ? time > IN_MOUTH : phase == Phase.SMOKING && type.staysInMouth; }
     /** Schon weggeworfen, die Hand ist leer. */
-    public boolean isThrown() { return phase == Phase.FLICK && time >= RELEASE; }
+    public boolean isThrown() { return gone || phase == Phase.FIRE || phase == Phase.ROLLING || phase == Phase.FLICK && time >= RELEASE; }
     public SmokeType type() { return type; }
     public boolean isDragging() { return drag > 0; }
     /** Kurze Pause nach dem Zug, damit die Hand erst aus dem Weg ist. */

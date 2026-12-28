@@ -15,17 +15,20 @@ public final class Smoker {
 
     public final SmokeState state = new SmokeState();
     public final EmotePlayer emote = new EmotePlayer();
-    int color;
+    Look look = Look.PLAIN;
+    /** Aussehen eines geschenkten Joints und so weiter, solange er in der Hand ist. Sonst null. */
+    Look borrowed;
     /** Standort der Shisha, oder null. */
     Vec3 hookah;
     float hookahYaw;
     int hookahAge;
+    /** Wem die Shisha gehört, an der man mitraucht. Bei der eigenen null. */
+    Smoker hookahHost;
     /** So viele Ticks ist der Mitspieler schon nicht mehr da. */
     int missing;
 
     // Nur für Mitspieler: was sie zuletzt geschickt haben.
-    private SmokeType type = SmokeType.ZIGARETTE;
-    private boolean start, dragging, ring;
+    private boolean dragging, ring;
 
     private Smoker() {}
 
@@ -43,16 +46,16 @@ public final class Smoker {
         Minecraft mc = Minecraft.getInstance();
         if (!signal.isValid() || mc.player == null || signal.player().equals(mc.player.getUUID())) return;
         Smoker smoker = OTHERS.computeIfAbsent(signal.player(), id -> new Smoker());
-        smoker.color = signal.color();
+        smoker.look = signal.look();
         switch (signal.kind()) {
             case START -> {
                 smoker.dragging = false;
-                smoker.type = signal.smokeType();
-                if (signal.value() == SmokeSignal.ALREADY_LIT) {
-                    smoker.state.resume(smoker.type);
-                } else {
-                    smoker.state.reset();
-                    smoker.start = true;
+                SmokeType type = signal.smokeType();
+                switch (signal.value()) {
+                    case 0 -> smoker.state.begin(type);
+                    case SmokeSignal.ROLLING -> smoker.state.roll();
+                    case SmokeSignal.FRIENDS_LIGHTER -> smoker.state.beginWithFriendsLighter(type);
+                    default -> smoker.state.resume(type, Math.min(signal.value() - SmokeSignal.LIT, SmokeState.STAGES - 1));
                 }
             }
             case DRAG -> smoker.dragging = true;
@@ -61,33 +64,44 @@ public final class Smoker {
                 smoker.ring = signal.value() == SmokeSignal.RING;
             }
             case END -> {
-                smoker.start = smoker.dragging = false;
+                smoker.dragging = false;
                 smoker.state.finish();
             }
             case EMOTE -> {
                 if (signal.value() < Emote.values().length) smoker.emote.play(Emote.values()[signal.value()]);
             }
             case EMOTE_END -> smoker.emote.stop();
+            case LOOK -> {}
+            case OFFER -> smoker.state.offer(SmokeState.OFFER_TICKS);
+            case OFFER_FIRE -> smoker.state.offerFire(SmokeState.OFFER_TICKS);
+            case ACCEPT -> {}
+            case HANDED -> {
+                if (smoker.state.phase() != SmokeState.Phase.FIRE) smoker.state.handOver();
+                else if (smoker.state.isOfferingFire()) smoker.state.acceptFire();
+            }
         }
+        Sharing.receive(mc, signal.player(), signal.kind());
     }
 
     /** Spielt die Eingaben eines Mitspielers nach, damit seine Animation genauso läuft wie bei ihm. */
     SmokeState.Event tickRemote(AbstractClientPlayer player) {
-        boolean key = start || dragging && state.phase() == SmokeState.Phase.SMOKING;
-        SmokeState.Event event = state.tick(key, false, CigaretteRenderer.handFree(player), type);
-        start = false;
+        state.rollAutomatically();
+        boolean key = dragging && state.phase() == SmokeState.Phase.SMOKING;
+        SmokeState.Event event = state.tick(key, false, CigaretteRenderer.handFree(player), state.type());
         if (event == SmokeState.Event.EXHALE) state.setRing(ring);
         return event;
     }
 
     boolean isIdle() {
-        return !start && !state.isActive() && !emote.isActive() && hookah == null;
+        return !state.isActive() && !emote.isActive() && hookah == null;
     }
 
     void clear() {
         state.reset();
         emote.reset();
         hookah = null;
-        start = dragging = false;
+        hookahHost = null;
+        borrowed = null;
+        dragging = false;
     }
 }

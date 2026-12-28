@@ -2,7 +2,7 @@ package at.milka.rauchen;
 
 import net.minecraft.network.chat.Component;
 
-/** Alles, was man rauchen kann, mit seinen Eigenschaften. */
+/** Alles, was man rauchen oder sonst in der Hand haben kann, mit seinen Eigenschaften. */
 public enum SmokeType {
     //           Brenndauer  Feuerzeug  Asche  wegwerfbar  im Mund  Wolken  Größe  Farbe
     ZIGARETTE(     4800,     true,      true,  true,       true,    2,      1.0f,  0xD9D6D2),
@@ -13,9 +13,17 @@ public enum SmokeType {
     JOINT(         7200,     true,      true,  true,       true,    3,      1.3f,  0xD3DCCB),
     BONG(             0,     false,     false, false,      false,   6,      1.8f,  0xDCE6D6),
     DRACHENPFEIFE(    0,     false,     false, false,      true,    4,      1.3f,  0xA45CF0),
-    SEIFENBLASEN(     0,     false,     false, false,      true,    1,      1.0f,  0xDDF4FF);
+    SEIFENBLASEN(     0,     false,     false, false,      true,    1,      1.0f,  0xDDF4FF),
+    // Ab hier ohne Rauch
+    PUSTEBLASEN(      0,     false,     false, false,      false,   1,      1.0f,  0xDDF4FF),
+    LOLLI(            0,     false,     false, false,      true,    0,      1.0f,  0xFF5C8A),
+    KAUGUMMI(         0,     false,     false, false,      false,   0,      1.0f,  0xFF9CCB),
+    KAFFEE(           0,     false,     false, false,      false,   0,      1.0f,  0xF2F2F2),
+    ENERGY(           0,     false,     false, false,      false,   0,      1.0f,  0xB8FF3C),
+    CHIPS(            0,     false,     false, false,      false,   0,      1.0f,  0xF2C14E);
 
     // Neue Sorten immer hinten anhängen: Die Reihenfolge ist Teil der Übertragung zwischen Spielern.
+    // Der SkinChannel hat Platz für höchstens 16.
 
     /** Anzahl der Farben im Schachtel-Menü. */
     static final int COLOR_COUNT = 9;
@@ -47,9 +55,28 @@ public enum SmokeType {
         return this == JOINT || this == BONG;
     }
 
+    /** Etwas für Nichtraucher. */
+    public boolean isSnack() {
+        return ordinal() >= PUSTEBLASEN.ordinal();
+    }
+
+    /** Macht Rauch, mit dem Tricks gehen. */
+    public boolean hasTricks() {
+        return !isSnack() && this != SEIFENBLASEN;
+    }
+
+    boolean hasDesign() {
+        return needsLighter || this == VAPE || this == BONG;
+    }
+
+    /** Die Shisha steht am Boden und ein Kaugummi ist schon gekaut. */
+    boolean canBeShared() {
+        return this != SHISHA && this != KAUGUMMI;
+    }
+
     /** Wird aufrecht gehalten und zum Ziehen gekippt. */
     boolean isUpright() {
-        return this == VAPE || this == BONG;
+        return this == VAPE || this == BONG || this == KAFFEE || this == ENERGY;
     }
 
     public Component title() {
@@ -65,7 +92,8 @@ public enum SmokeType {
             case JOINT -> new float[] {8f, 8f, 8f * burned};
             case DRACHENPFEIFE -> new float[] {8f, 12f, 3f};
             case PFEIFE -> new float[] {8f, 12f, 3.5f};
-            case VAPE, SHISHA, BONG, SEIFENBLASEN -> null;
+            case KAFFEE -> new float[] {8f, 10.5f, 8f};
+            default -> null;
         };
     }
 }

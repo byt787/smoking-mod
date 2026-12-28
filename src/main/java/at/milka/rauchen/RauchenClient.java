@@ -33,8 +33,8 @@ public final class RauchenClient implements ClientModInitializer {
 
     public static final Logger LOGGER = LoggerFactory.getLogger(ID);
 
-    // Tastencodes: R, N und K sind in Minecraft selbst nicht belegt.
-    public static KeyMapping key, boxKey, emoteKey;
+    // Tastencodes: R, N, K und J sind in Minecraft selbst nicht belegt.
+    public static KeyMapping key, boxKey, emoteKey, shareKey;
 
     @Override
     public void onInitializeClient() {
@@ -43,6 +43,7 @@ public final class RauchenClient implements ClientModInitializer {
         key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.rauchen", 'R', category));
         boxKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.schachtel", 'N', category));
         emoteKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.emotes", 'K', category));
+        shareKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rauchen.teilen", 'J', category));
         ClientTickEvents.END_CLIENT_TICK.register(RauchenClient::tick);
         ClientPlayNetworking.registerGlobalReceiver(SmokeSignal.TYPE, (signal, context) -> Smoker.receive(signal));
         LevelRenderEvents.COLLECT_SUBMITS.register(WorldProps::render);
@@ -62,6 +63,7 @@ public final class RauchenClient implements ClientModInitializer {
         }
         if (player == null || mc.level == null || !player.isAlive() || player.isSpectator()) {
             Smoker.LOCAL.clear();
+            Sharing.reset();
             High.reset();
             restoreCamera();
             // Der Server erfährt auch vom Tod, damit bei den anderen nichts hängen bleibt.
@@ -72,6 +74,8 @@ public final class RauchenClient implements ClientModInitializer {
 
         while (boxKey.consumeClick()) mc.gui.setScreen(new SmokeBoxScreen());
         while (emoteKey.consumeClick()) mc.gui.setScreen(new EmoteScreen());
+        while (shareKey.consumeClick()) Sharing.press(mc, player);
+        Sharing.tick(mc, player);
         WorldProps.tick(mc, player);
         High.tick(mc, player);
         tickLocal(mc, player);
@@ -91,14 +95,22 @@ public final class RauchenClient implements ClientModInitializer {
 
         boolean underWater = player.isUnderWater();
         if (underWater && STATE.isActive()) STATE.finish();
-        Smoker.LOCAL.color = RauchenConfig.color;
+        if (!STATE.isActive()) Smoker.LOCAL.borrowed = null;
+        Look own = RauchenConfig.look(), borrowed = Smoker.LOCAL.borrowed;
+        Smoker.LOCAL.look = borrowed == null ? own : new Look(borrowed.color(), borrowed.design(), borrowed.flavor(), own.trick());
+        STATE.rollFirst = RauchenConfig.roll;
         SmokeState.Event event = STATE.tick(key.isDown() && !underWater, player.isShiftKeyDown(), CigaretteRenderer.handFree(player), RauchenConfig.type);
         switch (event) {
-            case LIT, READY -> message(mc, "rauchen.an.wegwerfen", STATE.type());
+            case START, ROLL_STEP -> {
+                if (STATE.isRolling() && STATE.rollStep() < SmokeState.ROLL_STEPS - 1) message(mc, "rauchen.drehen." + STATE.rollStep(), STATE.type());
+                else if (STATE.isRolling()) mc.gui.hud.setOverlayMessage(Component.empty(), false);
+            }
+            case LIT, READY -> hint(mc, STATE.type());
             case RING_READY -> {
-                if (STATE.type() == SmokeType.SEIFENBLASEN) break;
+                if (!STATE.type().hasTricks() && STATE.type() != SmokeType.PUSTEBLASEN) break;
                 sound(player, SoundEvents.NOTE_BLOCK_HAT.value(), 0.35f, 1.8f);
-                message(mc, "rauchen.ring", STATE.type());
+                Component trick = STATE.type() == SmokeType.PUSTEBLASEN ? Component.translatable("rauchen.trick.riesenblase") : Look.title(Smoker.LOCAL.look.trick());
+                mc.gui.hud.setOverlayMessage(Component.translatable("rauchen.ring", trick), false);
             }
             case BURNED_OUT -> message(mc, "rauchen.leer", STATE.type());
             case EXHALE -> {
@@ -131,6 +143,13 @@ public final class RauchenClient implements ClientModInitializer {
         SmokeType type = state.type();
         RandomSource random = player.getRandom();
         switch (event) {
+            case ROLL_STEP -> {
+                sound(player, state.rollStep() == 1 ? SoundEvents.GRASS_PLACE : SoundEvents.BOOK_PAGE_TURN, 0.5f, 1.4f);
+                if (state.rollStep() == 1) {
+                    Vec3 paper = player.getEyePosition().add(player.getViewVector(1f).scale(0.6)).add(0, -0.25, 0);
+                    for (int i = 0; i < 6; i++) SmokeParticles.crumb(mc.level, paper, 0.01, 0x6E9A3C);
+                }
+            }
             case FLAME -> sound(player, SoundEvents.FLINTANDSTEEL_USE, 0.5f, 1.3f);
             case READY -> {
                 if (type == SmokeType.SHISHA) WorldProps.placeHookah(smoker, player);
@@ -145,13 +164,23 @@ public final class RauchenClient implements ClientModInitializer {
                 sound(player, SoundEvents.CANDLE_EXTINGUISH, 0.5f, 1.4f);
             }
             case PUT_AWAY -> sound(player, SoundEvents.BUNDLE_INSERT, 0.6f, 1f);
-            case EXHALE -> sound(player, SoundEvents.PLAYER_BREATH, 0.25f, 0.7f);
+            case EXHALE -> {
+                if (type.isSnack()) finishBite(mc, smoker, player, random);
+                else sound(player, SoundEvents.PLAYER_BREATH, 0.25f, 0.7f);
+            }
             default -> {}
         }
         WorldProps.tickHookah(smoker, player);
 
         if (state.isDragging() && state.dragTicks() % 7 == 1) {
             switch (type) {
+                case PUSTEBLASEN, KAUGUMMI -> sound(player, SoundEvents.PLAYER_BREATH, 0.05f, 1.8f);
+                case LOLLI -> sound(player, SoundEvents.SLIME_SQUISH_SMALL, 0.12f, 1.9f);
+                case KAFFEE, ENERGY -> sound(player, SoundEvents.GENERIC_DRINK.value(), 0.35f, type == SmokeType.KAFFEE ? 0.9f : 1.2f);
+                case CHIPS -> {
+                    sound(player, SoundEvents.GENERIC_EAT.value(), 0.4f, 1.3f + random.nextFloat() * 0.3f);
+                    for (int i = 0; i < 4; i++) SmokeParticles.crumb(mc.level, mouth(player), 0.03, type.smokeColor);
+                }
                 case SHISHA, BONG -> sound(player, SoundEvents.BUBBLE_POP, 0.5f, 0.6f + random.nextFloat() * 0.3f);
                 case VAPE, SEIFENBLASEN -> sound(player, SoundEvents.PLAYER_BREATH, 0.05f, 1.8f);
                 default -> sound(player, SoundEvents.CAMPFIRE_CRACKLE, 0.35f, 1.6f);
@@ -162,16 +191,21 @@ public final class RauchenClient implements ClientModInitializer {
             SmokeParticles.puff(mc.level, tip, new Vec3(0, 0.012, 0), 0.022f * type.puffSize, 40, 0.55f, type.smokeColor);
             if (type == SmokeType.DRACHENPFEIFE && random.nextInt(3) == 0) SmokeParticles.spark(mc.level, tip, 0.012);
         }
-        if (type == SmokeType.SEIFENBLASEN) {
-            if (state.isBlowing()) bubbles(mc, smoker, player, random);
-            return;
+        if (type == SmokeType.LOLLI && state.isDragging() && state.dragTicks() % 5 == 0) {
+            Vec3 around = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(0.08);
+            SmokeParticles.sparkle(mc.level, mouth(player).add(around), snackColor(smoker));
         }
+        if (type == SmokeType.SEIFENBLASEN && state.isBlowing() || type == SmokeType.PUSTEBLASEN && state.dragTicks() > 4) {
+            bubbles(mc, smoker, player, random);
+        }
+        if (!type.hasTricks()) return;
         if (state.isExhaling()) exhale(mc, smoker, player, random);
-        if (state.isRingTick()) ring(mc, smoker, player);
+        if (state.isRing() && state.isBlowing()) trick(mc, smoker, player, random);
     }
 
     // Was die anderen zuletzt von einem selbst erfahren haben
-    private static boolean sentSmoking, sentDragging;
+    private static boolean sentSmoking, sentDragging, sentRolling;
+    private static Look sentLook;
     private static Emote sentEmote;
 
     /** Schickt Änderungen an die Mitspieler: über die Mod auf dem Server oder sonst über den {@link SkinChannel}. */
@@ -179,18 +213,28 @@ public final class RauchenClient implements ClientModInitializer {
         boolean smoking = STATE.isSmoking(), dragging = STATE.isDragging();
         Emote emote = Smoker.LOCAL.emote.isPlaying() ? Smoker.LOCAL.emote.current() : null;
         if (!ClientPlayNetworking.canSend(SmokeSignal.TYPE)) {
-            sentSmoking = sentDragging = false;
+            sentSmoking = sentDragging = sentRolling = false;
             sentEmote = null;
             if (RauchenConfig.shareWithoutServer) {
-                int smoke = smoking ? SkinChannel.smokeCode(STATE.type().ordinal(), Smoker.LOCAL.color, SmokeType.COLOR_COUNT) : SkinChannel.NOTHING;
-                HiddenSync.send(mc, player, smoke, dragging, STATE.isRing(), emote == null ? SkinChannel.NOTHING : emote.ordinal());
+                Look look = Smoker.LOCAL.look;
+                int smoke = smoking && !STATE.isRolling() ? STATE.type().ordinal() : SkinChannel.NOTHING;
+                int pose = STATE.isRolling() ? SkinChannel.ROLLING : emote == null ? SkinChannel.NOTHING : emote.ordinal();
+                HiddenSync.send(mc, player, smoke, look.code() * SmokeType.COLOR_COUNT + look.color(), dragging, STATE.isRing(), pose);
             } else {
                 HiddenSync.silence(mc);
             }
             return;
         }
         HiddenSync.silence(mc);
-        if (smoking && !sentSmoking) send(player, SmokeSignal.Kind.START, STATE.phase() == SmokeState.Phase.LIGHTING || !STATE.type().needsLighter ? 0 : SmokeSignal.ALREADY_LIT);
+        if (smoking && (!sentSmoking || sentRolling && !STATE.isRolling())) {
+            int value = STATE.isRolling() ? SmokeSignal.ROLLING
+                : STATE.isFriendsLighter() ? SmokeSignal.FRIENDS_LIGHTER
+                : STATE.phase() == SmokeState.Phase.LIGHTING || !STATE.type().needsLighter ? 0
+                : SmokeSignal.LIT + STATE.stage();
+            send(player, SmokeSignal.Kind.START, value);
+        } else if (smoking && !Smoker.LOCAL.look.equals(sentLook)) {
+            send(player, SmokeSignal.Kind.LOOK, 0);
+        }
         if (!smoking && sentSmoking) send(player, SmokeSignal.Kind.END, 0);
         if (smoking && dragging && !sentDragging) send(player, SmokeSignal.Kind.DRAG, 0);
         if (smoking && !dragging && sentDragging) send(player, SmokeSignal.Kind.RELEASE, STATE.isRing() ? SmokeSignal.RING : 0);
@@ -198,12 +242,29 @@ public final class RauchenClient implements ClientModInitializer {
             send(player, emote == null ? SmokeSignal.Kind.EMOTE_END : SmokeSignal.Kind.EMOTE, emote == null ? 0 : emote.ordinal());
         }
         sentSmoking = smoking;
+        sentRolling = STATE.isRolling();
+        sentLook = Smoker.LOCAL.look;
         sentDragging = smoking && dragging;
         sentEmote = emote;
     }
 
     private static void send(LocalPlayer player, SmokeSignal.Kind kind, int value) {
-        ClientPlayNetworking.send(SmokeSignal.of(player.getUUID(), kind, STATE.type(), Smoker.LOCAL.color, value));
+        ClientPlayNetworking.send(SmokeSignal.of(player.getUUID(), kind, STATE.type(), Smoker.LOCAL.look, value));
+    }
+
+    /** Einmalige Nachricht zum Teilen, auf dem Weg, den der Server hergibt. */
+    static void send(LocalPlayer player, SmokeSignal.Kind kind) {
+        if (ClientPlayNetworking.canSend(SmokeSignal.TYPE)) {
+            send(player, kind, 0);
+        } else if (RauchenConfig.shareWithoutServer) {
+            HiddenSync.event(switch (kind) {
+                case OFFER -> SkinChannel.OFFER;
+                case OFFER_FIRE -> SkinChannel.OFFER_FIRE;
+                case ACCEPT -> SkinChannel.ACCEPT;
+                case HANDED -> SkinChannel.HANDED;
+                default -> throw new IllegalArgumentException(kind.name());
+            });
+        }
     }
 
     private static CameraType previousCamera;
@@ -243,28 +304,104 @@ public final class RauchenClient implements ClientModInitializer {
             Vec3 spread = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(0.012 * type.puffSize);
             Vec3 speed = look.scale(0.07 + random.nextDouble() * 0.09).add(spread).add(walk);
             float size = type.puffSize * (0.06f + 0.07f * random.nextFloat() * (0.5f + state.strength()));
-            int color = RauchenConfig.smokeColor(type, smoker.color, player.tickCount + i * 2);
+            int color = RauchenConfig.smokeColor(type, smoker.look, player.tickCount + i * 2);
             SmokeParticles.puff(mc.level, mouth(player), speed, size, 45 + random.nextInt(30), 0.55f, color);
             if (type == SmokeType.DRACHENPFEIFE) SmokeParticles.spark(mc.level, mouth(player).add(speed.scale(3)), 0.03);
         }
+        if (type == SmokeType.VAPE && smoker.look.flavor() != Look.Flavor.NEUTRAL && random.nextInt(2) == 0) {
+            Vec3 drift = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(0.03);
+            SmokeParticles.aroma(mc.level, mouth(player).add(look.scale(0.3)), look.scale(0.1).add(drift).add(walk), smoker.look.flavor());
+        }
     }
 
-    private static void ring(Minecraft mc, Smoker smoker, AbstractClientPlayer player) {
-        Vec3 speed = player.getViewVector(1f).scale(0.12);
+    /** Der gewählte Rauchtrick, läuft über mehrere Ticks nach dem Loslassen im richtigen Moment. */
+    private static void trick(Minecraft mc, Smoker smoker, AbstractClientPlayer player, RandomSource random) {
+        int left = smoker.state.blowTicks();
+        switch (smoker.look.trick()) {
+            case RINGE -> {
+                if (smoker.state.isRingTick()) ring(mc, smoker, player, 0f, 0.12, 0.2f);
+            }
+            case DOPPELRINGE -> {
+                if (!smoker.state.isRingTick()) return;
+                ring(mc, smoker, player, -11f, 0.12, 0.15f);
+                ring(mc, smoker, player, 11f, 0.12, 0.15f);
+            }
+            case RING_DURCH_RING -> {
+                // Erst ein großer langsamer, dann fliegt ein kleiner schneller hindurch.
+                if (left == 30) ring(mc, smoker, player, 0f, 0.07, 0.36f);
+                if (left == 14) ring(mc, smoker, player, 0f, 0.2, 0.1f);
+            }
+            case DRACHE -> {
+                if (left > 6) dragon(mc, smoker, player, random);
+            }
+        }
+    }
+
+    private static void ring(Minecraft mc, Smoker smoker, AbstractClientPlayer player, float sideways, double speed, float size) {
+        Vec3 direction = Vec3.directionFromRotation(player.getXRot(), player.getYRot() + sideways);
         Quaternionf facing = new Quaternionf().rotationYXZ(
-            (float) Math.toRadians(180f - player.getYRot()), (float) Math.toRadians(-player.getXRot()), 0f);
-        SmokeParticles.ring(mc.level, mouth(player).add(0, 0.05, 0), speed, facing, 0.2f, RauchenConfig.smokeColor(smoker.state.type(), smoker.color, player.tickCount * 2));
+            (float) Math.toRadians(180f - player.getYRot() - sideways), (float) Math.toRadians(-player.getXRot()), 0f);
+        int color = RauchenConfig.smokeColor(smoker.state.type(), smoker.look, player.tickCount * 2);
+        SmokeParticles.ring(mc.level, mouth(player).add(0, 0.05, 0), direction.scale(speed), facing, size, color);
         sound(player, SoundEvents.BUBBLE_POP, 0.3f, 0.5f);
+    }
+
+    /** Zwei Rauchstrahlen aus der Nase, schräg nach unten und außen. */
+    private static void dragon(Minecraft mc, Smoker smoker, AbstractClientPlayer player, RandomSource random) {
+        SmokeType type = smoker.state.type();
+        Vec3 look = player.getViewVector(1f), right = Vec3.directionFromRotation(0f, player.getYRot() + 90f);
+        int color = RauchenConfig.smokeColor(type, smoker.look, player.tickCount * 2);
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 nose = player.getEyePosition().add(look.scale(0.42)).add(right.scale(side * 0.05)).add(0, -0.08, 0);
+            Vec3 speed = look.scale(0.1).add(right.scale(side * 0.055)).add(0, -0.06, 0)
+                .add(new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(0.006));
+            SmokeParticles.puff(mc.level, nose, speed, 0.07f, 26 + random.nextInt(12), 0.7f, color);
+            if (type == SmokeType.DRACHENPFEIFE || random.nextInt(5) == 0) SmokeParticles.spark(mc.level, nose.add(speed.scale(2)), 0.02);
+        }
+        if (smoker.state.blowTicks() == 30) sound(player, SoundEvents.FIRECHARGE_USE, 0.15f, 1.5f);
+    }
+
+    private static int snackColor(Smoker smoker) {
+        return smoker.look.color() == RauchenConfig.NATURAL ? smoker.state.type().smokeColor : RauchenConfig.deviceColor(smoker.look.color());
+    }
+
+    /** Was passiert, wenn man einen Snack wieder absetzt. */
+    private static void finishBite(Minecraft mc, Smoker smoker, AbstractClientPlayer player, RandomSource random) {
+        SmokeState state = smoker.state;
+        switch (state.type()) {
+            case KAUGUMMI -> {
+                sound(player, SoundEvents.BUBBLE_POP, 0.6f, 1.4f - 0.6f * state.strength());
+                for (int i = 0; i < 6 + 20 * state.strength(); i++) SmokeParticles.crumb(mc.level, mouth(player), 0.02 + 0.03 * state.strength(), snackColor(smoker));
+            }
+            case ENERGY -> {
+                // Nach einem großen Schluck kribbelt es.
+                if (state.isRing()) sound(player, SoundEvents.PLAYER_BURP, 0.3f, 1.2f);
+                for (int i = 0; i < 4 + 14 * state.strength(); i++) {
+                    Vec3 around = new Vec3(random.nextGaussian() * 0.5, random.nextGaussian() * 0.5 - 0.5, random.nextGaussian() * 0.5);
+                    SmokeParticles.sparkle(mc.level, player.getEyePosition().add(player.getViewVector(1f)).add(around), 0xE8FF5A);
+                }
+            }
+            case KAFFEE -> sound(player, SoundEvents.PLAYER_BREATH, 0.15f, 0.8f);
+            case PUSTEBLASEN -> {
+                if (!state.isRing()) return;
+                SmokeParticles.bubble(mc.level, mouth(player).add(player.getViewVector(1f).scale(0.4)), player.getViewVector(1f).scale(0.06), 0.42f, bubbleColor(smoker, random));
+                sound(player, SoundEvents.BUBBLE_POP, 0.4f, 0.6f);
+            }
+            default -> {}
+        }
+    }
+
+    private static int bubbleColor(Smoker smoker, RandomSource random) {
+        // Ohne gewählte Farbe schillert jede Blase anders.
+        return smoker.look.color() == RauchenConfig.NATURAL
+            ? RauchenConfig.rainbow(random.nextInt(90))
+            : RauchenConfig.smokeColor(SmokeType.SEIFENBLASEN, smoker.look, random.nextInt(90));
     }
 
     private static void bubbles(Minecraft mc, Smoker smoker, AbstractClientPlayer player, RandomSource random) {
         Vec3 look = player.getViewVector(1f);
         Vec3 spread = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(0.025);
-        // Ohne gewählte Farbe schillert jede Blase anders.
-        int color = smoker.color == RauchenConfig.NATURAL
-            ? RauchenConfig.rainbow(random.nextInt(90))
-            : RauchenConfig.smokeColor(SmokeType.SEIFENBLASEN, smoker.color, random.nextInt(90));
-        SmokeParticles.bubble(mc.level, mouth(player), look.scale(0.08 + random.nextDouble() * 0.1).add(spread), 0.04f + random.nextFloat() * 0.09f, color);
+        SmokeParticles.bubble(mc.level, mouth(player), look.scale(0.08 + random.nextDouble() * 0.1).add(spread), 0.04f + random.nextFloat() * 0.09f, bubbleColor(smoker, random));
         if (random.nextInt(4) == 0) sound(player, SoundEvents.BUBBLE_POP, 0.25f, 1.2f + random.nextFloat() * 0.6f);
     }
 
@@ -295,8 +432,12 @@ public final class RauchenClient implements ClientModInitializer {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
     }
 
+    /** Kurzer Hinweis zur Bedienung, sobald man etwas in der Hand hat. */
+    static void hint(Minecraft mc, SmokeType type) {
+        message(mc, type.isSnack() ? "rauchen.an.snack" : type.disposable ? "rauchen.an.wegwerfen" : "rauchen.an.einstecken", type);
+    }
+
     private static void message(Minecraft mc, String text, SmokeType type) {
-        if (text.equals("rauchen.an.wegwerfen") && !type.disposable) text = "rauchen.an.einstecken";
         Component keyName = key.getTranslatedKeyMessage();
         mc.gui.hud.setOverlayMessage(Component.translatable(text, keyName, keyName), false);
     }

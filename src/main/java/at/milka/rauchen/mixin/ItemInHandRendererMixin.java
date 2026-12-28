@@ -16,10 +16,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Zeichnet die Zigarette in der Ich-Perspektive zusätzlich zu den normalen Händen. */
 @Mixin(ItemInHandRenderer.class)
 public class ItemInHandRendererMixin {
-    /** Das Item der Nebenhand macht Platz, solange die Rauchhand im Bild ist. */
+    /** Die normalen Hände machen Platz, solange die Rauchhand im Bild ist. */
     @ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 3)
-    private float rauchen$lowerOffhand(float inverseArmHeight, @Local(argsOnly = true) InteractionHand hand, @Local(argsOnly = true, ordinal = 0) float partialTick) {
-        return hand == InteractionHand.OFF_HAND ? inverseArmHeight + CigaretteRenderer.offhandLowering(partialTick) : inverseArmHeight;
+    private float rauchen$lowerHand(float inverseArmHeight, @Local(argsOnly = true) InteractionHand hand, @Local(argsOnly = true, ordinal = 0) float partialTick) {
+        return inverseArmHeight + CigaretteRenderer.handLowering(hand == InteractionHand.OFF_HAND, partialTick);
     }
 
     @Inject(method = "submitHandsWithItems", at = @At("TAIL"))

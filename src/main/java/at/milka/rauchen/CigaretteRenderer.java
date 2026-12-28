@@ -3,7 +3,9 @@ package at.milka.rauchen;
 import at.milka.rauchen.SmokeState.Anim;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -42,22 +44,33 @@ public final class CigaretteRenderer {
     private static final Pose HAND_REST = new Pose(0.50f, -0.25f, -0.90f, 20f, -20f, 12f);
     private static final Pose HAND_MOUTH = new Pose(0.15f, -0.20f, -0.52f, 15f, -25f, 26f);
     private static final Pose HAND_LIGHTER = new Pose(0.20f, -0.31f, -0.68f, 20f, -22f, 22f);
+    /** Beide Hände beim Drehen, dazwischen das Papier. */
+    private static final Pose HAND_ROLL = new Pose(0.24f, -0.34f, -0.72f, 25f, -30f, 38f);
+    private static final Pose PAPER = new Pose(0f, -0.2f, -0.66f, 90f, 0f, 0f);
     private static final Pose LIGHTER = new Pose(0.13f, -0.24f, -0.64f, 20f, 0f, 8f);
 
     /** Haltung des Gegenstands in Ruhe und am Mund, mit passender Größe. */
     private record Hold(Pose rest, float restScale, Pose mouth, float mouthScale) {}
 
-    private static final Map<SmokeType, Hold> HOLDS = Map.of(
-        SmokeType.ZIGARETTE, new Hold(new Pose(0.415f, -0.19f, -0.99f, 35f, 28f, 0f), 0.45f, new Pose(0.05f, -0.185f, -0.44f, -10f, 6f, 0f), 0.3f),
-        SmokeType.ZIGARRE, new Hold(new Pose(0.41f, -0.185f, -0.99f, 35f, 28f, 0f), 0.48f, new Pose(0.05f, -0.185f, -0.45f, -10f, 6f, 0f), 0.32f),
-        SmokeType.PFEIFE, new Hold(new Pose(0.39f, -0.20f, -0.81f, -50f, 0f, 0f), 0.5f, new Pose(0.05f, -0.20f, -0.44f, -10f, 0f, 0f), 0.32f),
-        SmokeType.VAPE, new Hold(new Pose(0.45f, -0.17f, -0.86f, 15f, -10f, 8f), 0.45f, new Pose(0.05f, -0.19f, -0.47f, 0f, 42f, 0f), 0.34f),
-        SmokeType.JOINT, new Hold(new Pose(0.415f, -0.19f, -0.99f, 35f, 28f, 0f), 0.46f, new Pose(0.05f, -0.185f, -0.44f, -10f, 6f, 0f), 0.31f),
-        SmokeType.BONG, new Hold(new Pose(0.44f, -0.10f, -0.88f, 20f, -8f, 8f), 0.55f, new Pose(0.05f, -0.24f, -0.50f, 0f, 38f, 0f), 0.42f),
-        SmokeType.DRACHENPFEIFE, new Hold(new Pose(0.39f, -0.19f, -0.81f, -50f, 0f, 0f), 0.55f, new Pose(0.05f, -0.20f, -0.44f, -10f, 0f, 0f), 0.34f),
-        SmokeType.SEIFENBLASEN, new Hold(new Pose(0.39f, -0.19f, -0.81f, -50f, 0f, 0f), 0.5f, new Pose(0.05f, -0.20f, -0.44f, -10f, 0f, 0f), 0.32f),
-        SmokeType.SHISHA, new Hold(new Pose(0.43f, -0.19f, -0.95f, 35f, 28f, 0f), 0.5f, new Pose(0.05f, -0.195f, -0.46f, -10f, 6f, 0f), 0.34f)
-    );
+    private static final Map<SmokeType, Hold> HOLDS = new EnumMap<>(SmokeType.class);
+
+    static {
+        HOLDS.put(SmokeType.ZIGARETTE, new Hold(new Pose(0.415f, -0.19f, -0.99f, 35f, 28f, 0f), 0.45f, new Pose(0.05f, -0.185f, -0.44f, -10f, 6f, 0f), 0.3f));
+        HOLDS.put(SmokeType.ZIGARRE, new Hold(new Pose(0.41f, -0.185f, -0.99f, 35f, 28f, 0f), 0.48f, new Pose(0.05f, -0.185f, -0.45f, -10f, 6f, 0f), 0.32f));
+        HOLDS.put(SmokeType.PFEIFE, new Hold(new Pose(0.39f, -0.20f, -0.81f, -50f, 0f, 0f), 0.5f, new Pose(0.05f, -0.20f, -0.44f, -10f, 0f, 0f), 0.32f));
+        HOLDS.put(SmokeType.VAPE, new Hold(new Pose(0.45f, -0.17f, -0.86f, 15f, -10f, 8f), 0.45f, new Pose(0.05f, -0.19f, -0.47f, 0f, 42f, 0f), 0.34f));
+        HOLDS.put(SmokeType.JOINT, new Hold(new Pose(0.415f, -0.19f, -0.99f, 35f, 28f, 0f), 0.46f, new Pose(0.05f, -0.185f, -0.44f, -10f, 6f, 0f), 0.31f));
+        HOLDS.put(SmokeType.BONG, new Hold(new Pose(0.44f, -0.10f, -0.88f, 20f, -8f, 8f), 0.55f, new Pose(0.05f, -0.24f, -0.50f, 0f, 38f, 0f), 0.42f));
+        HOLDS.put(SmokeType.DRACHENPFEIFE, new Hold(new Pose(0.39f, -0.19f, -0.81f, -50f, 0f, 0f), 0.55f, new Pose(0.05f, -0.20f, -0.44f, -10f, 0f, 0f), 0.34f));
+        HOLDS.put(SmokeType.SEIFENBLASEN, new Hold(new Pose(0.39f, -0.19f, -0.81f, -50f, 0f, 0f), 0.5f, new Pose(0.05f, -0.20f, -0.44f, -10f, 0f, 0f), 0.32f));
+        HOLDS.put(SmokeType.SHISHA, new Hold(new Pose(0.43f, -0.19f, -0.95f, 35f, 28f, 0f), 0.5f, new Pose(0.05f, -0.195f, -0.46f, -10f, 6f, 0f), 0.34f));
+        HOLDS.put(SmokeType.PUSTEBLASEN, new Hold(new Pose(0.43f, -0.13f, -0.88f, 20f, -8f, 8f), 0.5f, new Pose(0.05f, -0.17f, -0.50f, 0f, 0f, 0f), 0.36f));
+        HOLDS.put(SmokeType.LOLLI, new Hold(new Pose(0.415f, -0.17f, -0.95f, 35f, 40f, 0f), 0.5f, new Pose(0.05f, -0.185f, -0.44f, -10f, 10f, 0f), 0.32f));
+        HOLDS.put(SmokeType.KAUGUMMI, new Hold(new Pose(0.43f, -0.16f, -0.88f, 25f, -10f, 8f), 0.45f, new Pose(0f, -0.17f, -0.52f, 0f, 0f, 0f), 0.42f));
+        HOLDS.put(SmokeType.KAFFEE, new Hold(new Pose(0.44f, -0.16f, -0.86f, 30f, -4f, 4f), 0.5f, new Pose(0.05f, -0.22f, -0.47f, 0f, 38f, 0f), 0.4f));
+        HOLDS.put(SmokeType.ENERGY, new Hold(new Pose(0.44f, -0.15f, -0.86f, 15f, -6f, 6f), 0.5f, new Pose(0.05f, -0.21f, -0.47f, 0f, 48f, 0f), 0.4f));
+        HOLDS.put(SmokeType.CHIPS, new Hold(new Pose(0.44f, -0.15f, -0.86f, 15f, -8f, 6f), 0.5f, new Pose(0.05f, -0.18f, -0.46f, 0f, 20f, 0f), 0.34f));
+    }
 
     private static final Map<String, ItemStack> STACKS = new HashMap<>();
     /** Letzte Position der Glut im Bild, damit der Rauch genau dort aufsteigt. */
@@ -80,13 +93,19 @@ public final class CigaretteRenderer {
 
     /** Gegenstand mit einfärbbaren Teilen: Feuerzeug, Vape, Shisha und Bong. */
     static ItemStack device(String model, int color) {
-        int rgb = RauchenConfig.deviceColor(color);
+        // Kaugummi ist von sich aus rosa, alles andere rot.
+        int rgb = color == RauchenConfig.NATURAL && model.startsWith("kaugummi") ? 0xFF8CC4 : RauchenConfig.deviceColor(color);
         ItemStack plain = stack(model);
         return STACKS.computeIfAbsent(model + '#' + rgb, key -> {
             ItemStack stack = plain.copy();
             stack.set(DataComponents.DYED_COLOR, new DyedItemColor(rgb));
             return stack;
         });
+    }
+
+    /** Vape, Bong und Feuerzeug gibt es zusätzlich mit Mustern. */
+    private static ItemStack patterned(String model, Look look) {
+        return device(look.design() == Look.Design.SCHLICHT ? model : model + "_" + look.design().name().toLowerCase(Locale.ROOT), look.color());
     }
 
     static ItemStack cigarette(Smoker smoker) {
@@ -98,10 +117,16 @@ public final class CigaretteRenderer {
             case ZIGARETTE, ZIGARRE, JOINT -> stack(type.id() + (burning ? "_" + state.stage() + glow : "_neu"));
             case PFEIFE -> stack(burning ? "pfeife_an" + glow : "pfeife");
             case DRACHENPFEIFE -> stack("drachenpfeife" + glow);
-            case VAPE, BONG -> device(type.id() + glow, smoker.color);
-            case SHISHA -> device("shisha_schlauch", smoker.color);
-            case SEIFENBLASEN -> device("seifenblasen", smoker.color);
+            case VAPE, BONG -> patterned(type.id() + glow, smoker.look);
+            case SHISHA -> device("shisha_schlauch", smoker.look.color());
+            case SEIFENBLASEN, KAFFEE, ENERGY -> device(type.id(), smoker.look.color());
+            case CHIPS, PUSTEBLASEN, LOLLI -> device(type.id() + (atMouth(state) ? "_mund" : ""), smoker.look.color());
+            case KAUGUMMI -> device(atMouth(state) ? "kaugummi_" + Math.min(7, state.dragTicks() / 6) : "kaugummi", smoker.look.color());
         };
+    }
+
+    private static boolean atMouth(SmokeState state) {
+        return state.anim(Anim.MOUTH, 1f) > 0.55f;
     }
 
     static ItemStack icon(SmokeType type) {
@@ -109,12 +134,13 @@ public final class CigaretteRenderer {
             case ZIGARETTE, ZIGARRE, JOINT -> stack(type.id() + "_0");
             case PFEIFE -> stack("pfeife_an");
             case DRACHENPFEIFE -> stack("drachenpfeife");
-            case VAPE, SHISHA, BONG, SEIFENBLASEN -> device(type.id(), RauchenConfig.color);
+            case VAPE, BONG -> patterned(type.id(), RauchenConfig.look());
+            default -> device(type.id(), RauchenConfig.color);
         };
     }
 
     static ItemStack lighter(Smoker smoker) {
-        return device(smoker.state.isFlameOn() ? "feuerzeug_an" : "feuerzeug", smoker.color);
+        return patterned(smoker.state.isFlameOn() ? "feuerzeug_an" : "feuerzeug", smoker.look);
     }
 
     static HumanoidArm smokingArm(AbstractClientPlayer player) {
@@ -126,9 +152,10 @@ public final class CigaretteRenderer {
         return player.getOffhandItem().isEmpty() && !player.getMainHandItem().has(DataComponents.MAP_ID);
     }
 
-    /** So weit wird das Item der Nebenhand nach unten geschoben, solange die Rauchhand im Bild ist. */
-    public static float offhandLowering(float partialTick) {
-        return 2f * Smoker.LOCAL.state.anim(Anim.RAISE, partialTick);
+    /** So weit wird die normale Hand nach unten geschoben, solange die Rauchhand im Bild ist. Beim Drehen sind es beide. */
+    public static float handLowering(boolean offhand, float partialTick) {
+        SmokeState state = Smoker.LOCAL.state;
+        return offhand || state.isRolling() ? 2f * state.anim(Anim.RAISE, partialTick) : 0f;
     }
 
     public static void firstPerson(ItemInHandRenderer renderer, float partialTick, PoseStack poseStack, SubmitNodeCollector collector, LocalPlayer player, int light) {
@@ -141,19 +168,28 @@ public final class CigaretteRenderer {
         float raise = state.anim(Anim.RAISE, partialTick);
         float mouth = state.anim(Anim.MOUTH, partialTick);
         float tap = state.anim(Anim.TAP, partialTick);
-        Hold hold = HOLDS.get(state.type());
         float time = player.tickCount + partialTick;
+        if (state.isRolling()) {
+            rolling(renderer, state, partialTick, time, poseStack, collector, player, light);
+            return;
+        }
+        Hold hold = HOLDS.get(state.type());
+        float reach = state.anim(Anim.REACH, partialTick);
+        // Die Kaugummiblase braucht keine Hand.
+        float handRaise = state.type() == SmokeType.KAUGUMMI && state.phase() == SmokeState.Phase.SMOKING ? raise * (1f - mouth) : raise;
         // Beim Ziehen zittert die Hand leicht, in Ruhe bewegt sie sich langsam mit dem Atem.
         float sway = Mth.sin(time * 0.07f) * 0.006f * (1f - mouth) + (state.isDragging() ? Mth.sin(time * 0.9f) * 0.0012f : 0f);
         float drop = (1f - raise) * -0.75f;
         // Auf dem Weg zum Mund beschreibt die Hand einen kleinen Bogen.
         float arc = Mth.sin(mouth * Mth.PI);
 
+        poseStack.pushPose();
+        poseStack.translate(-side * 0.2f * reach, 0.05f * reach, -0.28f * reach);
         // Hand
-        if (raise > 0.01f && !player.isInvisible()) {
+        if (handRaise > 0.01f && !player.isInvisible()) {
             Pose hand = state.hasLighter() ? HAND_LIGHTER : HAND_REST.lerp(HAND_MOUTH, mouth);
             poseStack.pushPose();
-            poseStack.translate(0f, drop + sway - arc * 0.03f, 0f);
+            poseStack.translate(0f, (1f - handRaise) * -0.75f + sway - arc * 0.03f, 0f);
             applyGesture(poseStack, state, partialTick, side, tap);
             hand.apply(poseStack, side);
             submitArm(poseStack, collector, player, arm, light);
@@ -171,7 +207,10 @@ public final class CigaretteRenderer {
         }
 
         // Zigarette: in der Hand oder, wenn die Hand gerade weg ist, im Mund
-        if (state.isThrown()) return;
+        if (state.isThrown()) {
+            poseStack.popPose();
+            return;
+        }
         poseStack.pushPose();
         if (!state.isLoose()) {
             poseStack.translate(0f, state.type().staysInMouth ? drop * (1f - mouth) : drop, 0f);
@@ -188,6 +227,40 @@ public final class CigaretteRenderer {
             tipValid = true;
         }
         poseStack.popPose();
+        poseStack.popPose();
+    }
+
+    /** Joint drehen: beide Hände unten im Bild, dazwischen das Papier in seinem aktuellen Zustand. */
+    private static void rolling(ItemInHandRenderer renderer, SmokeState state, float partialTick, float time, PoseStack poseStack, SubmitNodeCollector collector, LocalPlayer player, int light) {
+        float raise = state.anim(Anim.RAISE, partialTick);
+        float lick = state.anim(Anim.MOUTH, partialTick);
+        // Beim Rollen reiben die Finger hin und her.
+        float rub = state.rollStep() == 2 ? Mth.sin(time * 0.8f) : 0f;
+        poseStack.pushPose();
+        poseStack.translate(0f, (1f - raise) * -0.75f + lick * 0.05f, lick * 0.14f);
+        for (HumanoidArm arm : HumanoidArm.values()) {
+            float side = arm == HumanoidArm.RIGHT ? 1f : -1f;
+            if (player.isInvisible()) break;
+            poseStack.pushPose();
+            poseStack.translate(0f, side * rub * 0.012f, 0f);
+            HAND_ROLL.apply(poseStack, side);
+            submitArm(poseStack, collector, player, arm, light);
+            poseStack.popPose();
+        }
+        PAPER.apply(poseStack, 1f);
+        // Leicht nach vorne kippen, damit man aufs Papier schaut.
+        poseStack.mulPose(Axis.ZP.rotationDegrees(48f + rub * 7f));
+        poseStack.scale(0.5f, 0.5f, 0.5f);
+        renderer.renderItem(player, rollingPaper(state), ItemDisplayContext.NONE, poseStack, collector, light);
+        poseStack.popPose();
+    }
+
+    static ItemStack rainbow() {
+        return stack("regenbogen");
+    }
+
+    static ItemStack rollingPaper(SmokeState state) {
+        return stack("drehen_" + state.rollStep());
     }
 
     /** Bewegungen aus dem Ellbogen: Schnippen und Asche abklopfen. */

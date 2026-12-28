@@ -17,6 +17,12 @@ public final class RauchenConfig {
 
     public static SmokeType type = SmokeType.ZIGARETTE;
     public static int color = NATURAL;
+    static Look.Design design = Look.Design.SCHLICHT;
+    static Look.Flavor flavor = Look.Flavor.NEUTRAL;
+    static Look.Trick trick = Look.Trick.RINGE;
+    static High.Trip trip = High.Trip.ZUFALL;
+    /** Joints erst selbst drehen. */
+    public static boolean roll = true;
     /** Mitspieler auch auf Servern ohne die Mod informieren, siehe {@link SkinChannel}. */
     public static boolean shareWithoutServer = true;
 
@@ -33,6 +39,11 @@ public final class RauchenConfig {
             p.load(reader);
             type = SmokeType.valueOf(p.getProperty("sorte", type.name()));
             color = Math.clamp(Integer.parseInt(p.getProperty("farbe", "0")), 0, RAINBOW);
+            design = Look.Design.valueOf(p.getProperty("design", design.name()));
+            flavor = Look.Flavor.valueOf(p.getProperty("geschmack", flavor.name()));
+            trick = Look.Trick.valueOf(p.getProperty("trick", trick.name()));
+            trip = High.Trip.valueOf(p.getProperty("trip", trip.name()));
+            roll = Boolean.parseBoolean(p.getProperty("selbst_drehen", "true"));
             shareWithoutServer = Boolean.parseBoolean(p.getProperty("ohne_server_teilen", "true"));
         } catch (IOException | IllegalArgumentException e) {
             RauchenClient.LOGGER.warn("Einstellungen konnten nicht gelesen werden, nehme Standardwerte", e);
@@ -43,6 +54,11 @@ public final class RauchenConfig {
         Properties p = new Properties();
         p.setProperty("sorte", type.name());
         p.setProperty("farbe", Integer.toString(color));
+        p.setProperty("design", design.name());
+        p.setProperty("geschmack", flavor.name());
+        p.setProperty("trick", trick.name());
+        p.setProperty("trip", trip.name());
+        p.setProperty("selbst_drehen", Boolean.toString(roll));
         p.setProperty("ohne_server_teilen", Boolean.toString(shareWithoutServer));
         try (Writer writer = Files.newBufferedWriter(file())) {
             p.store(writer, "Rauchen");
@@ -51,12 +67,18 @@ public final class RauchenConfig {
         }
     }
 
+    static Look look() {
+        return new Look(color, design, flavor, trick);
+    }
+
     static int rainbow(float time) {
         return Mth.hsvToRgb(Mth.frac(time * 0.012f), 0.55f, 1f) & 0xFFFFFF;
     }
 
     /** Farbe einer neuen Rauchwolke. */
-    static int smokeColor(SmokeType type, int color, float time) {
+    static int smokeColor(SmokeType type, Look look, float time) {
+        if (type == SmokeType.VAPE && look.flavor() != Look.Flavor.NEUTRAL) return look.flavor().rgb;
+        int color = look.color();
         return color == NATURAL ? type.smokeColor : color == RAINBOW ? rainbow(time) : COLORS[color];
     }
 
