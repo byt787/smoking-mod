@@ -8,6 +8,7 @@ import at.milka.rauchen.Smoker;
 import at.milka.rauchen.SmokeBoxScreen;
 import at.milka.rauchen.EmoteScreen;
 import at.milka.rauchen.Emote;
+import com.mojang.blaze3d.platform.InputConstants;
 import at.milka.rauchen.High;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
@@ -92,15 +93,24 @@ public class RauchenTest implements FabricClientGameTest {
         RauchenConfig.type = SmokeType.ZIGARETTE;
         RauchenConfig.color = 0;
         c.waitTicks(5);
-        c.runOnClient(mc -> mc.options.fov().set(45));
-        // Pinkeln hat eine eigene Taste und steht nicht im Auswahlrad.
-        for (int i = 0; i < Emote.PINKELN.ordinal(); i++) {
-            in.holdKeyFor(RauchenClient.emoteKey, 1);
-            c.waitForScreen(EmoteScreen.class);
-            in.pressKey('1' + i);
-            c.waitTicks(17);
-            check(Smoker.LOCAL.emote.current() == Emote.values()[i], "Emote " + Emote.values()[i]);
-            c.takeScreenshot("x_" + Emote.values()[i]);
+        c.runOnClient(mc -> mc.options.fov().set(75));
+        for (int page = 0; page < Emote.PAGES.length; page++) {
+            for (int i = 0; i < Emote.PAGES[page].length; i++) {
+                Emote emote = Emote.PAGES[page][i];
+                in.holdKeyFor(RauchenClient.emoteKey, 1);
+                c.waitForScreen(EmoteScreen.class);
+                // Das Rad merkt sich die Seite.
+                if (i == 0 && page > 0) {
+                    in.pressKey(InputConstants.KEY_RIGHT);
+                    c.takeScreenshot("m_emotes_" + page);
+                }
+                in.pressKey('1' + i);
+                c.waitTicks(17);
+                check(Smoker.LOCAL.emote.current() == emote, "Emote " + emote);
+                c.takeScreenshot("x_" + page + i + "_" + emote);
+                c.waitTicks(6);
+                c.takeScreenshot("x_" + page + i + "_" + emote + "_b");
+            }
         }
         in.holdKeyFor(o -> o.keyJump, 3);
         c.waitTicks(20);

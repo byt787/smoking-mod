@@ -54,6 +54,7 @@ final class Sharing {
     }
 
     static void press(Minecraft mc, LocalPlayer player) {
+        if (Together.accept()) return;
         SmokeState state = Smoker.LOCAL.state;
         int ticks = ClientPlayNetworking.canSend(SmokeSignal.TYPE) ? SmokeState.OFFER_TICKS : SmokeState.SLOW_OFFER_TICKS;
         if (offerFrom != null) {

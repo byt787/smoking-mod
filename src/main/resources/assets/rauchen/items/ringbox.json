@@ -1,0 +1,12 @@
+{
+ "model": {
+  "type": "minecraft:model",
+  "model": "rauchen:item/ringbox",
+  "tints": [
+   {
+    "type": "minecraft:dye",
+    "default": -1
+   }
+  ]
+ }
+}

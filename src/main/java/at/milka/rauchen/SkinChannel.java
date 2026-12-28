@@ -1,5 +1,8 @@
 package at.milka.rauchen;
 
+import java.util.Comparator;
+import java.util.stream.IntStream;
+
 /**
  * Überträgt auf Servern ohne die Mod, was ein Spieler raucht. Jeder Minecraft-Server gibt die Skin-Einstellungen
  * (Hut, Jacke, Ärmel ...) an alle in Sichtweite weiter. Von den 8 Bits nutzt Minecraft nur 7, das achte ist
@@ -18,7 +21,8 @@ public final class SkinChannel {
     /** Das Aussehen braucht 1 + 11 + 5 Wechsel, alles andere 1 + 5 + 3. Beides ist ungerade, danach ist das Bit wieder aus. */
     private static final int LONG_MESSAGE = 17, SHORT_MESSAGE = 9;
 
-    static final int NOTHING = -1;
+    /** ROLLING_POSE steht beim Senden da, wo sonst die Nummer des Emotes steht. */
+    static final int NOTHING = -1, ROLLING_POSE = -2;
     // Kurze Nachrichten: 0 bis 14 sind die Sorten, 15 ist Pinkeln, 16 bis 23 die Emotes, dann alles andere.
     private static final int PEE = 15, PEE_EMOTE = 8, EMOTES = 16;
     static final int ROLLING = 24, OFFER = 25, OFFER_FIRE = 26, ACCEPT = 27, HANDED = 28;
@@ -26,6 +30,11 @@ public final class SkinChannel {
     static final int RADIO_ON = 32, RADIO_OFF = 33;
     private static final int LONG_EVENTS = 1500;
     private static final int EMOTE_END = 30, END = 31;
+    /** Emotes nach dem Pinkeln kamen später dazu und passen nur noch in lange Nachrichten. Dafür die Zahlen, die am schnellsten gesendet sind. */
+    private static final int FIRST_LONG_EMOTE = PEE_EMOTE + 1, LONG_EMOTES = 1536;
+    private static final int[] EMOTE_CODES = IntStream.range(LONG_EMOTES, 2048).boxed()
+        .sorted(Comparator.comparingInt((Integer code) -> Integer.bitCount(code << 5 | check(false, code))).thenComparing(Comparator.naturalOrder()))
+        .limit(64).mapToInt(Integer::intValue).toArray();
 
     private SkinChannel() {}
 
@@ -58,12 +67,16 @@ public final class SkinChannel {
         /** Ticks bis zur nächsten Wiederholung, bei 0 ist sie fällig. NOTHING heißt: keine geplant. */
         private int repeatIn = NOTHING;
         private int smokeRepeats, emoteRepeats;
+        /** Emote, das noch nicht gesendet ist. Geht auch dann noch raus, wenn es inzwischen vorbei ist. */
+        private int emoteDue = NOTHING;
         private boolean refreshing;
         private boolean dragWanted, dragSending, ring, wasDragging;
         private int dragFor;
 
-        /** @param smoke Nummer der Sorte oder NOTHING, @param look Farbe und Aussehen, @param emote Nummer, ROLLING oder NOTHING */
-        public boolean tick(int smoke, int look, boolean dragging, boolean ringNow, int emote) {
+        /** @param smoke Nummer der Sorte oder NOTHING, @param look Farbe und Aussehen, @param emoteNow Nummer, ROLLING_POSE oder NOTHING */
+        public boolean tick(int smoke, int look, boolean dragging, boolean ringNow, int emoteNow) {
+            if (emoteNow != NOTHING) emoteDue = emoteNow != sentEmote && emoteNow != ROLLING_POSE ? emoteNow : NOTHING;
+            int emote = emoteDue != NOTHING ? emoteDue : emoteNow;
             if (repeatIn > 0) repeatIn--;
             if (lookPause > 0) lookPause--;
             if (againFor > 0 && --againFor == 0) again = NOTHING;
@@ -119,6 +132,7 @@ public final class SkinChannel {
                 repeatIn = 20;
             } else if (emote != sentEmote) {
                 sentEmote = emote;
+                emoteDue = NOTHING;
                 emoteRepeats = 1;
                 sendEmote(emote);
             } else if (emoteRepeats > 0 && !dragWanted) {
@@ -173,7 +187,11 @@ public final class SkinChannel {
         }
 
         private void sendEmote(int emote) {
-            send(true, emote == NOTHING ? EMOTE_END : emote == ROLLING ? ROLLING : emote == PEE_EMOTE ? PEE : EMOTES + emote);
+            if (emote == NOTHING) send(true, EMOTE_END);
+            else if (emote == ROLLING_POSE) send(true, ROLLING);
+            else if (emote == PEE_EMOTE) send(true, PEE);
+            else if (emote < PEE_EMOTE) send(true, EMOTES + emote);
+            else send(false, EMOTE_CODES[emote - FIRST_LONG_EMOTE]);
         }
 
         private void send(boolean isShort, int value) {
@@ -248,7 +266,9 @@ public final class SkinChannel {
             int value = bits >> checks & (isShort ? 0x1F : 0x7FF);
             if ((bits & (1 << checks) - 1) != check(isShort, value)) return;
             ready = true;
-            if (!isShort && value >= LONG_EVENTS) listener.event(value - LONG_EVENTS);
+            if (!isShort && value >= LONG_EMOTES) {
+                for (int i = 0; i < EMOTE_CODES.length; i++) if (EMOTE_CODES[i] == value) listener.emote(FIRST_LONG_EMOTE + i);
+            } else if (!isShort && value >= LONG_EVENTS) listener.event(value - LONG_EVENTS);
             else if (!isShort) listener.look(value);
             else if (value == PEE) listener.emote(PEE_EMOTE);
             else if (value < EMOTES) listener.smoke(value);

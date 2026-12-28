@@ -90,6 +90,7 @@ public final class RauchenClient implements ClientModInitializer {
         if (player == null || mc.level == null || !player.isAlive() || player.isSpectator()) {
             Smoker.LOCAL.clear();
             Sharing.reset();
+            Together.reset();
             High.reset();
             restoreCamera();
             // Der Server erfährt auch vom Tod, damit bei den anderen nichts hängen bleibt.
@@ -104,6 +105,7 @@ public final class RauchenClient implements ClientModInitializer {
         while (peeKey.consumeClick()) pee();
         while (shareKey.consumeClick()) Sharing.press(mc, player);
         Sharing.tick(mc, player);
+        Together.tick(mc, player);
         WorldProps.tick(mc, player);
         High.tick(mc, player);
         tickLocal(mc, player);
@@ -199,7 +201,10 @@ public final class RauchenClient implements ClientModInitializer {
             default -> {}
         }
         WorldProps.tickHookah(smoker, player);
-        if (smoker.emote.isPlaying() && smoker.emote.current() == Emote.PINKELN) stream(mc, player, smoker.emote.time(), random);
+        if (smoker.emote.isPlaying()) {
+            if (smoker.emote.current() == Emote.PINKELN) stream(mc, player, smoker.emote.time(), random);
+            else EmoteEffects.tick(mc.level, player, smoker.emote);
+        }
 
         if (state.isDragging() && state.dragTicks() % 7 == 1) {
             switch (type) {
@@ -247,7 +252,7 @@ public final class RauchenClient implements ClientModInitializer {
             if (RauchenConfig.shareWithoutServer) {
                 Look look = Smoker.LOCAL.look;
                 int smoke = smoking && !STATE.isRolling() ? STATE.type().ordinal() : SkinChannel.NOTHING;
-                int pose = STATE.isRolling() ? SkinChannel.ROLLING : emote == null ? SkinChannel.NOTHING : emote.ordinal();
+                int pose = STATE.isRolling() ? SkinChannel.ROLLING_POSE : emote == null ? SkinChannel.NOTHING : emote.ordinal();
                 HiddenSync.send(mc, player, smoke, look.code() * SmokeType.COLOR_COUNT + look.color(), dragging, STATE.isRing(), pose);
             } else {
                 HiddenSync.silence(mc);
@@ -328,6 +333,17 @@ public final class RauchenClient implements ClientModInitializer {
             if (previousCamera.isFirstPerson()) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         }
         Smoker.LOCAL.emote.play(emote);
+    }
+
+    /** Wie steil die Kamera das Emote von der Seite zeigt, oder 0. Nur wenn sie extra für das Emote umgestellt wurde. */
+    public static float sideView() {
+        EmotePlayer emote = Smoker.LOCAL.emote;
+        if (previousCamera == null || !previousCamera.isFirstPerson() || !emote.isPlaying()) return 0f;
+        return switch (emote.current()) {
+            case WURM, LACHEN, SCHLAFEN, LIEGESTUETZE -> 25f;
+            case ANTRAG -> 8f;
+            default -> emote.isPaired() ? 8f : 0f;
+        };
     }
 
     private static void restoreCamera() {
@@ -475,7 +491,7 @@ public final class RauchenClient implements ClientModInitializer {
         return player.position().add(forward.scale(0.65)).add(right.scale(side * 0.28)).add(0, player.isCrouching() ? 0.75 : 0.95, 0);
     }
 
-    private static void sound(AbstractClientPlayer player, SoundEvent sound, float volume, float pitch) {
+    static void sound(AbstractClientPlayer player, SoundEvent sound, float volume, float pitch) {
         player.level().playLocalSound(player, sound, SoundSource.PLAYERS, volume, pitch);
     }
 

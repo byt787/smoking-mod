@@ -259,6 +259,10 @@ public final class CigaretteRenderer {
         return stack("radio");
     }
 
+    static ItemStack ringBox() {
+        return device("ringbox", RauchenConfig.NATURAL);
+    }
+
     static ItemStack rainbow() {
         return stack("regenbogen");
     }

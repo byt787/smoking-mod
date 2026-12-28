@@ -94,6 +94,8 @@ public final class HiddenSync {
         private final UUID player;
         private SmokeType type = SmokeType.ZIGARETTE;
         private Look look = Look.PLAIN;
+        private int lastEmote = SkinChannel.NOTHING;
+        private long lastEmoteAt;
 
         Remote(UUID player) {
             this.player = player;
@@ -142,13 +144,16 @@ public final class HiddenSync {
         @Override
         public void emote(int id) {
             if (id >= Emote.values().length) return;
-            // Emotes werden zur Sicherheit zweimal geschickt.
-            Smoker known = Smoker.OTHERS.get(player);
-            if (known == null || !known.emote.isPlaying() || known.emote.current() != Emote.values()[id]) receive(SmokeSignal.Kind.EMOTE, id);
+            // Emotes werden zur Sicherheit zweimal geschickt. Die Wiederholung zählt nicht, auch wenn es hier schon vorbei ist.
+            boolean repeated = id == lastEmote && Util.getMillis() - lastEmoteAt < 12_000;
+            lastEmote = id;
+            lastEmoteAt = Util.getMillis();
+            if (!repeated) receive(SmokeSignal.Kind.EMOTE, id);
         }
 
         @Override
         public void emoteEnd() {
+            lastEmote = SkinChannel.NOTHING;
             Smoker known = Smoker.OTHERS.get(player);
             if (known == null) return;
             receive(known.state.isRolling() ? SmokeSignal.Kind.END : SmokeSignal.Kind.EMOTE_END, 0);

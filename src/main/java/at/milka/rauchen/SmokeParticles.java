@@ -80,6 +80,12 @@ final class SmokeParticles {
         add(new Drop(level, pos, speed, rgb, sprite("kruemel")), rgb);
     }
 
+    /** Schwebendes Herzchen aus Minecraft. */
+    static void heart(ClientLevel level, Vec3 pos, Vec3 speed, float size, int lifetime) {
+        TextureAtlasSprite sprite = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES).getSprite(Identifier.withDefaultNamespace("heart"));
+        add(new Heart(level, pos, speed, size, lifetime, sprite), 0xFFFFFF);
+    }
+
     private abstract static class Base extends SingleQuadParticle {
         Base(ClientLevel level, Vec3 pos, Vec3 speed, TextureAtlasSprite sprite) {
             super(level, pos.x, pos.y, pos.z, sprite);
@@ -186,6 +192,26 @@ final class SmokeParticles {
             float t = age + partialTick;
             float pop = Math.max(0f, t - lifetime + 2f) * 0.35f;
             return quadSize * (Math.min(1f, 0.3f + t / 6f) + pop) * (1f + 0.05f * Mth.sin(t * 0.4f + phase));
+        }
+    }
+
+    private static final class Heart extends Base {
+        private final float size;
+
+        Heart(ClientLevel level, Vec3 pos, Vec3 speed, float size, int lifetime, TextureAtlasSprite sprite) {
+            super(level, pos, speed, sprite);
+            this.size = size;
+            this.lifetime = lifetime;
+            quadSize = 0f;
+            friction = 0.97f;
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            // Ploppt auf und schlägt ein bisschen.
+            quadSize = size * Math.min(1f, age / 4f) * (1f + 0.12f * Mth.sin(age * 0.5f));
+            alpha = Math.min(1f, (lifetime - age) / 8f);
         }
     }
 

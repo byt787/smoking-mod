@@ -12,7 +12,7 @@ Smoke in Minecraft with your own visible hand, a lighter, smoke tricks and emote
 | [Fabric Loader](https://fabricmc.net/use/installer/) | 0.19.3 or newer |
 | [Fabric API](https://modrinth.com/mod/fabric-api) | the build for 26.2 |
 
-Download [`rauchen-5.1.0.jar`](https://github.com/byt787/smoking-mod/raw/main/download/rauchen-5.1.0.jar) (or [build it yourself](#building)), put it in `.minecraft/mods` together with Fabric API, and start the Fabric profile. Remove the jar of an older version first.
+Download [`rauchen-5.2.0.jar`](https://github.com/byt787/smoking-mod/raw/main/download/rauchen-5.2.0.jar) (or [build it yourself](#building)), put it in `.minecraft/mods` together with Fabric API, and start the Fabric profile. Remove the jar of an older version first.
 
 Everyone who wants to see each other needs the same version of the mod. Older jars are in [`download`](download).
 
@@ -23,11 +23,11 @@ Everyone who wants to see each other needs the same version of the mod. Older ja
 | **R** | Light up or take out |
 | **Hold R** | Take a drag, release to exhale |
 | **Sneak + R** | Flick away or put away |
-| **J** | Pass your joint, offer a light, accept an offer, or join a hookah |
+| **J** | Pass your joint, offer a light, accept an offer, join a hookah, or join in with a high five, hug or proposal |
 | **B** | Open the smoke box to pick a type, color, pattern, flavor, trick and trip |
 | **U** | Open the radio |
 | **Y** (labeled Z on German keyboards) | Pee, press again to stop |
-| **K** | Open the emotes, then click one or press 1 to 8 |
+| **K** | Open the emotes, then click one or press 1 to 8. Scroll or use the arrow keys to turn the page |
 
 You can rebind every key in the controls menu. The defaults avoid the keys of Minecraft and Simple Voice Chat.
 
@@ -46,7 +46,8 @@ You can rebind every key in the controls menu. The defaults avoid the keys of Mi
 - **Trips:** after a joint or bong you get shifting colors, slow motion, a rainbow sky or dancing blocks, by choice or at random. It fades after about 90 seconds. Lower or turn it off with Minecraft's own "Distortion Effects" option.
 - **Animations** in first person with your own skin, and in third person (F5).
 - **Ash and sparks:** ash is tapped off after a drag. Flicked butts fly, bounce off walls and keep smoldering on the ground.
-- **Eight emotes:** wave, dab, cheer, facepalm, dance, sit, salute and chill. Moving cancels them.
+- **39 emotes** on five pages: the classics, dances like the floss, the robot and the worm, feelings, gestures and sports. Moving cancels them.
+- **Emotes for two:** high five, hug and a marriage proposal with a ring.
 - **Peeing:** a harmless pixel gag, fully clothed. Look up to aim further. It leaves small puddles and hisses on fire.
 - With an item in your off hand, the cigarette stays in your mouth and your hand only comes up for a drag.
 - The game text is available in English and German.
@@ -54,6 +55,20 @@ You can rebind every key in the controls menu. The defaults avoid the keys of Mi
 ![Patterns, flavors, tricks, rolling and trips](docs/neu.png)
 
 ![Types](docs/sorten.png)
+
+## Emotes
+
+![Emotes](docs/emotes.png)
+
+| Page | Emotes |
+| --- | --- |
+| Classics | wave, dab, cheer, facepalm, dance, sit, salute, chill |
+| Dances | floss, robot, disco, kazotsky kick, chicken dance, headbang, worm, air guitar |
+| Feelings | laugh, cry, angry, shiver, think, shrug, clap, sleep |
+| Gestures | point, bow, flex, blow a kiss, heart hands, zombie, meditate, box |
+| Duo & sports | high five, hug, propose, push-ups, jumping jacks, backflip, handstand |
+
+For a **high five, hug or proposal**, stand within three blocks of someone who has the mod and look at them. They get a message and press **J** to join in. If they ignore you, you are left hanging after 18 seconds.
 
 ## Sharing
 
@@ -89,8 +104,8 @@ The music is sent in mono with 32 kHz, about 16 KB per second per listener when 
 
 Players see each other's smoking, tricks, patterns, hookahs and emotes if both have the mod. There are two ways this works, and the mod picks one by itself:
 
-- **The server has the mod too** (Fabric): everything arrives immediately. The server only relays, it stores nothing.
-- **The server doesn't have the mod:** a server passes everyone's skin settings (hat, jacket, sleeves) on to nearby players. One of those eight bits is unused, and the mod blinks it like a Morse key. No other server is involved. Others see you start, or get your offer, about two to three seconds late, drags about half a second late, and colors and patterns some seconds after that. With a very laggy connection, something can be missed until the mod repeats it.
+- **The server has the mod too** (Fabric): everything arrives immediately. The server only relays, it stores nothing. Update the mod there too, an older version drops some of the new emotes.
+- **The server doesn't have the mod:** a server passes everyone's skin settings (hat, jacket, sleeves) on to nearby players. One of those eight bits is unused, and the mod blinks it like a Morse key. No other server is involved. Others see you start, or get your offer, about two to three seconds late, most emotes about four to six seconds late, drags about half a second late, and colors and patterns some seconds after that. With a very laggy connection, something can be missed until the mod repeats it.
 
 The second way sends a few extra settings packets while you smoke and somebody is nearby. It was tested on a plain Minecraft server, not with anti-cheat plugins or on large public servers. To turn it off, set `ohne_server_teilen=false` in `config/rauchen.properties`.
 

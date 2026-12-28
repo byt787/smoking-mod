@@ -170,6 +170,9 @@ model('seifenblasen',[cube([7.3,7.3,9],[8.7,8.7,14],'farbe'),cube([7.1,7,4.5],[8
 base=[cube([6.4,3,7.1],[9.6,9,8.9],'farbe'),cube([6.6,9,7.2],[8.6,10.2,8.8],'metall'),cube([8.6,9,7.5],[9.5,9.8,8.5],'schwarz')]
 FD=[deco([6.4,3,7.1],[9.6,9,8.9])]
 designs('feuerzeug',base,FD); designs('feuerzeug_an',base+[cube([6.9,10.2,7.4],[8.3,12.4,8.6],'flamme',15),cube([7.2,12.4,7.6],[8,13.6,8.4],'flamme',15),cube([7.25,10.3,7.35],[7.95,11.4,8.65],'kern',15)],FD)
+# --- Schachtel mit Ring für den Antrag ---
+model('ringbox',[cube([4.5,4,5],[11.5,7,11],'farbe'),cube([5,7,5.5],[11,7.6,10.5],'papier'),cube([4.5,7,10.6],[11.5,13,12],'farbe'),cube([5.2,7.6,10.3],[10.8,12.4,10.6],'papier'),
+ cube([6.4,7.6,7.6],[7.2,10,8.4],'gold',6),cube([8.8,7.6,7.6],[9.6,10,8.4],'gold',6),cube([6.4,9.8,7.6],[9.6,10.6,8.4],'gold',6),cube([7.3,10.6,7.3],[8.7,11.8,8.7],'metall',12)])
 # --- Joint drehen: Papier, Gras, halb gerollt, fertig ---
 FI=rod(10.8,13,.6,'filter')
 model('drehen_0',[cube([5.2,7.5,0],[10.8,7.7,13],'papier'),cube([4.9,7.7,0],[5.2,8.2,13],'papier'),cube([10.8,7.7,0],[11.1,8.2,13],'papier')])
@@ -310,6 +313,11 @@ en={'key.rauchen.rauchen':'Smoke (hold = drag)','key.rauchen.schachtel':'Open sm
 for i,(a,b) in enumerate([('Haben Creeper eigentlich Knie?','Do creepers have knees?'),('Boah, ich könnte jetzt 64 Kekse essen.','I could eat 64 cookies right now.'),('Das Gras ist heute irgendwie grüner.','The grass looks extra green today.'),('Warte. Was wollte ich nochmal?','Wait. What was I doing?'),('Die Wolken sind auch nur Blöcke, Mann.','Clouds are just blocks, man.'),('Hat das Schaf mich gerade angeguckt?','Did that sheep just look at me?'),('Alles ist so schön eckig.','Everything is so beautifully square.'),('Wer hat an der Sonne gedreht?','Who moved the sun?')]):
     de[f'rauchen.gedanke.{i}']=a; en[f'rauchen.gedanke.{i}']=b
 def both(k,a,b): de['rauchen.'+k]=a; en['rauchen.'+k]=b
+for k,a,b in [
+ ('floss','Floss','Floss'),('roboter','Roboter','Robot'),('disco','Disco','Disco'),('kasatschok','Kasatschok','Kazotsky'),('huhn','Hühnertanz','Chicken'),('headbangen','Headbangen','Headbang'),('wurm','Wurm','Worm'),('luftgitarre','Luftgitarre','Air guitar'),('lachen','Lachflash','Laugh'),('weinen','Weinen','Cry'),('wuetend','Wütend','Angry'),('zittern','Zittern','Shiver'),('denken','Denken','Think'),('achselzucken','Ratlos','Shrug'),('klatschen','Klatschen','Clap'),('schlafen','Schlafen','Sleep'),('zeigen','Zeigen','Point'),('verbeugen','Verbeugen','Bow'),('angeben','Angeben','Flex'),('luftkuss','Luftkuss','Blow kiss'),('herz','Herz','Heart'),('zombie','Zombie','Zombie'),('meditieren','Meditieren','Meditate'),('boxen','Boxen','Box'),('liegestuetze','Liegestütze','Push-ups'),('hampelmann','Hampelmann','Jacks'),('salto','Salto','Backflip'),('handstand','Handstand','Handstand'),('high_five','High Five','High five'),('umarmen','Umarmen','Hug'),('antrag','Antrag','Propose'),('ja','Ja!','Yes!')]: both('emote.'+k,a,b)
+for i,(a,b) in enumerate([('Klassiker','Classics'),('Tänze','Dances'),('Gefühle','Feelings'),('Gesten','Gestures'),('Zu zweit & Sport','Duo & sports')]): both(f'emotes.seite.{i}',a,b)
+for k,a,b in [('high_five','%s will ein High Five. %s = einschlagen','%s wants a high five. %s = hit it'),('umarmen','%s will dich umarmen. %s = mitmachen','%s wants to hug you. %s = hug back'),('antrag','%s macht dir einen Antrag! %s = Ja','%s is proposing to you! %s = yes'),
+ ('ja','%s hat Ja gesagt!','%s said yes!'),('ja_gesagt','Du hast Ja gesagt!','You said yes!'),('stehen_gelassen','Keine Antwort ...','No answer ...')]: both('zu_zweit.'+k,a,b)
 de['key.rauchen.radio']='Radio'; en['key.rauchen.radio']='Radio'; de['key.rauchen.pinkeln']='Pinkeln'; en['key.rauchen.pinkeln']='Pee'
 de['key.rauchen.teilen']='Teilen / annehmen'; en['key.rauchen.teilen']='Share / accept'
 for k,a,b in [('ring','Jetzt loslassen: %s!','Release now: %s!'),('trick.riesenblase','Riesenblase','Giant bubble'),('an.snack','%s halten = genießen, Schleichen + %s = einstecken','Hold %s = enjoy, sneak + %s = put away'),

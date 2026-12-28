@@ -40,7 +40,7 @@ public record SmokeSignal(UUID player, byte kindId, byte typeId, byte color, byt
             && typeId >= 0 && typeId < SmokeType.values().length
             && color >= 0 && color < SmokeType.COLOR_COUNT
             && (lookId & 255) < Look.CODES
-            && value >= 0 && value < 32;
+            && value >= 0;
     }
 
     Kind kind() {

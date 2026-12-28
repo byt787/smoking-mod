@@ -69,8 +69,19 @@ public final class CigaretteLayer extends RenderLayer<AvatarRenderState, PlayerM
     @Override
     public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
         Smoker smoker = Smoker.of(state.id);
-        if (state.isInvisible || smoker == null || !smoker.state.isActive()) return;
+        if (state.isInvisible || smoker == null) return;
         if (!(Minecraft.getInstance().level.getEntity(state.id) instanceof AbstractClientPlayer player)) return;
+        if (smoker.emote.holdsRing()) {
+            poseStack.pushPose();
+            getParentModel().translateToHand(state, HumanoidArm.RIGHT, poseStack);
+            poseStack.translate(-0.03f, 0.62f, -0.22f);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-100f));
+            // Der Deckel zeigt zu einem selbst, der andere schaut auf den Ring.
+            poseStack.mulPose(Axis.YP.rotationDegrees(180f));
+            submitItem(poseStack, collector, light, state, player, CigaretteRenderer.ringBox(), 0.45f);
+            poseStack.popPose();
+        }
+        if (!smoker.state.isActive()) return;
         SmokeState smoke = smoker.state;
         float partialTick = partialTick();
         float raise = smoke.anim(SmokeState.Anim.RAISE, partialTick);

@@ -1,6 +1,7 @@
 package at.milka.rauchen.test;
 
 import at.milka.rauchen.Emote;
+import at.milka.rauchen.EmoteProbe;
 import at.milka.rauchen.EmoteScreen;
 import at.milka.rauchen.RauchenClient;
 import at.milka.rauchen.RadioProbe;
@@ -35,11 +36,13 @@ public class MultiplayerDemo implements ClientModInitializer {
             tick++;
             boolean sharing = "teilen".equals(System.getenv("RAUCHEN_DEMO"));
             boolean radio = "radio".equals(System.getenv("RAUCHEN_DEMO"));
-            if (radio) radio(mc, role.equals("Raucher"));
+            boolean duo = "zuzweit".equals(System.getenv("RAUCHEN_DEMO"));
+            if (duo) duo(mc, role.equals("Raucher"));
+            else if (radio) radio(mc, role.equals("Raucher"));
             else if (sharing) share(mc, role.equals("Raucher"));
             else if (role.equals("Raucher")) smoke(mc);
             else watch(mc);
-            if (tick > (radio ? 880 : sharing ? 1500 : 890)) mc.stop();
+            if (tick > (duo ? 1560 : radio ? 880 : sharing ? 1500 : 890)) mc.stop();
         });
     }
 
@@ -99,6 +102,31 @@ public class MultiplayerDemo implements ClientModInitializer {
         }
         if (first && System.getenv("RAUCHEN_SPRACHCHAT") != null && tick == 1) RadioProbe.fakeVoiceChat();
         if (tick % 60 == 0 && tick >= 240) System.out.println("[demo] " + mc.getUser().getName() + " " + tick + ": " + RadioProbe.state());
+    }
+
+    /** Emotes zu zweit: High Five, Umarmung, ein Antrag mit Ja und einer ohne Antwort. Dazwischen ein Tanz mit langer Nummer. */
+    private void duo(Minecraft mc, boolean first) {
+        if (first) {
+            emote(mc, 20, Emote.FLOSS);
+            emote(mc, 160, Emote.HIGH_FIVE);
+            emote(mc, 420, Emote.UMARMEN);
+            emote(mc, 740, Emote.ANTRAG);
+            emote(mc, 1130, Emote.ANTRAG);
+            shots(mc, "raucher", 100, 290, 380, 570, 650, 800, 880, 915, 985, 1030, 1515);
+        } else {
+            if (tick == 340 || tick == 540 || tick == 870) shareKey();
+            shots(mc, "zuschauer", 140, 270, 330, 349, 530, 580, 860, 878, 920, 960, 1300);
+        }
+        if (tick % 20 == 0 && tick >= 80) {
+            StringBuilder all = new StringBuilder();
+            for (var player : mc.level.players()) all.append(' ').append(player.getName().getString()).append('=').append(EmoteProbe.state(player.getId()));
+            System.out.println("[demo] " + mc.getUser().getName() + " " + tick + ":" + all);
+        }
+    }
+
+    private void emote(Minecraft mc, int at, Emote emote) {
+        if (tick != at) return;
+        EmoteProbe.play(emote);
     }
 
     private static void click(Minecraft mc, int x, int y) {
