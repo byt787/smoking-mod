@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "rauchen",
+  "version": "${version}",
+  "name": "Rauchen",
+  "description": "Zigarette, Zigarre, Pfeife, Vape und Shisha mit Animationen, Rauchringen und Emotes. Läuft nur auf deinem Client.",
+  "authors": ["Milka"],
+  "license": "MIT",
+  "icon": "assets/rauchen/icon.png",
+  "contact": { "sources": "https://github.com/byt787/smoking-mod" },
+  "environment": "client",
+  "entrypoints": { "client": ["at.milka.rauchen.RauchenClient"] },
+  "mixins": ["rauchen.mixins.json"],
+  "depends": { "fabricloader": ">=0.19.3", "minecraft": "~26.2", "java": ">=25", "fabric-api": "*" }
+}

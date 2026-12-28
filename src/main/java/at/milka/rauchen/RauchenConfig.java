@@ -1,0 +1,63 @@
+package at.milka.rauchen;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.util.Mth;
+
+/** Gewählte Sorte und Farbe, gespeichert in config/rauchen.properties. */
+public final class RauchenConfig {
+    /** Farben für Rauch und Gerät. Die erste steht für den natürlichen Rauch, die letzte für Regenbogen. */
+    public static final int[] COLORS = {0xE8E6E2, 0xF25C5C, 0xF59A3C, 0xF5D94A, 0x6CD36A, 0x4FB8F0, 0x9A6CF0, 0xF27CC0, 0xFFFFFF};
+    public static final int NATURAL = 0, RAINBOW = COLORS.length - 1;
+
+    public static SmokeType type = SmokeType.ZIGARETTE;
+    public static int color = NATURAL;
+
+    private RauchenConfig() {}
+
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("rauchen.properties");
+    }
+
+    static void load() {
+        if (!Files.exists(file())) return;
+        try (Reader reader = Files.newBufferedReader(file())) {
+            Properties p = new Properties();
+            p.load(reader);
+            type = SmokeType.valueOf(p.getProperty("sorte", type.name()));
+            color = Math.clamp(Integer.parseInt(p.getProperty("farbe", "0")), 0, RAINBOW);
+        } catch (IOException | IllegalArgumentException e) {
+            RauchenClient.LOGGER.warn("Einstellungen konnten nicht gelesen werden, nehme Standardwerte", e);
+        }
+    }
+
+    static void save() {
+        Properties p = new Properties();
+        p.setProperty("sorte", type.name());
+        p.setProperty("farbe", Integer.toString(color));
+        try (Writer writer = Files.newBufferedWriter(file())) {
+            p.store(writer, "Rauchen");
+        } catch (IOException e) {
+            RauchenClient.LOGGER.warn("Einstellungen konnten nicht gespeichert werden", e);
+        }
+    }
+
+    static int rainbow(float time) {
+        return Mth.hsvToRgb(Mth.frac(time * 0.012f), 0.55f, 1f) & 0xFFFFFF;
+    }
+
+    /** Farbe einer neuen Rauchwolke. */
+    static int smokeColor(SmokeType type, float time) {
+        return color == NATURAL ? type.smokeColor : color == RAINBOW ? rainbow(time) : COLORS[color];
+    }
+
+    /** Farbe von Feuerzeug, Vape und Shisha-Glas. */
+    static int deviceColor() {
+        return color == NATURAL ? 0xC8323A : color == RAINBOW ? 0xB060FF : COLORS[color];
+    }
+}
