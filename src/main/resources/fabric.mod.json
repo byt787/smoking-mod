@@ -7,7 +7,7 @@
   "authors": ["Milka"],
   "license": "MIT",
   "icon": "assets/rauchen/icon.png",
-  "contact": { "sources": "https://github.com/byt787/smoking-mod" },
+  "contact": { "sources": "https://github.com/milka161/smoking-mod" },
   "environment": "*",
   "entrypoints": { "main": ["at.milka.rauchen.RauchenMod"], "client": ["at.milka.rauchen.RauchenClient"], "voicechat": ["at.milka.rauchen.VoiceChatPlugin"] },
   "mixins": ["rauchen.mixins.json"],

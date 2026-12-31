@@ -12,7 +12,7 @@ Smoke in Minecraft with your own visible hand, a lighter, smoke tricks and emote
 | [Fabric Loader](https://fabricmc.net/use/installer/) | 0.19.3 or newer |
 | [Fabric API](https://modrinth.com/mod/fabric-api) | the build for 26.2 |
 
-Download [`rauchen-5.2.0.jar`](https://github.com/byt787/smoking-mod/raw/main/download/rauchen-5.2.0.jar) (or [build it yourself](#building)), put it in `.minecraft/mods` together with Fabric API, and start the Fabric profile. Remove the jar of an older version first.
+Download [`rauchen-5.2.0.jar`](https://github.com/milka161/smoking-mod/raw/main/download/rauchen-5.2.0.jar) (or [build it yourself](#building)), put it in `.minecraft/mods` together with Fabric API, and start the Fabric profile. Remove the jar of an older version first.
 
 Everyone who wants to see each other needs the same version of the mod. Older jars are in [`download`](download).
 
