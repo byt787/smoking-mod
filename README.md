@@ -1,8 +1,17 @@
-# Rauchen – Smoking Mod for Minecraft
+<h1 align="center">Rauchen – Smoking Mod</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Minecraft-26.2-62B47A?style=for-the-badge">
+  <img src="https://img.shields.io/badge/Fabric-client--side-DBB18C?style=for-the-badge">
+  <img src="https://img.shields.io/github/v/release/milka161/smoking-mod?style=for-the-badge&color=8b5cf6&label=release">
+  <img src="https://img.shields.io/github/license/milka161/smoking-mod?style=for-the-badge&color=blue">
+</p>
 
 Smoke in Minecraft with your own visible hand, a lighter, smoke tricks and emotes, and share it with friends. Non-smokers get soap bubbles, lollipops and snacks, and a radio plays your own music for everyone around. The mod is **purely visual**: it registers no items or blocks and changes nothing about the gameplay. Everyone who has the mod sees what the others are smoking, and the server doesn't need it.
 
-![Preview](docs/vorschau.gif)
+<p align="center">
+  <img src="docs/vorschau.gif" width="90%" alt="Preview of the smoking mod: smoke, tricks and emotes">
+</p>
 
 ## Installation
 
